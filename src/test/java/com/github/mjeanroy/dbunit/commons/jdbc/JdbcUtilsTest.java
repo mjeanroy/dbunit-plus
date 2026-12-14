@@ -1,0 +1,104 @@
+/*
+ * The MIT License (MIT)
+ *
+ * Copyright (c) 2015-2026 Mickael Jeanroy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+package com.github.mjeanroy.dbunit.commons.jdbc;
+
+import com.github.mjeanroy.dbunit.exception.JdbcException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Arrays;
+import java.util.Collections;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class JdbcUtilsTest {
+
+	private Connection connection;
+
+	@BeforeEach
+	void setUp() throws SQLException {
+		connection = DriverManager.getConnection("jdbc:hsqldb:mem:jdbc-utils-test", "SA", "");
+	}
+
+	@AfterEach
+	void tearDown() throws SQLException {
+		try (Statement statement = connection.createStatement()) {
+			statement.execute("DROP SCHEMA PUBLIC CASCADE");
+		}
+		finally {
+			connection.close();
+		}
+	}
+
+	@Test
+	void it_should_execute_single_ddl_statement() throws SQLException {
+		JdbcUtils.executeQueries(connection, Collections.singletonList("CREATE TABLE foo (id INT)"));
+		assertThat(count("foo")).isZero();
+	}
+
+	@Test
+	void it_should_execute_single_dml_statement() throws SQLException {
+		JdbcUtils.executeQueries(connection, Collections.singletonList("CREATE TABLE foo (id INT)"));
+		JdbcUtils.executeQueries(connection, Collections.singletonList("INSERT INTO foo VALUES (1)"));
+		assertThat(count("foo")).isEqualTo(1);
+	}
+
+	@Test
+	void it_should_execute_several_statements() throws SQLException {
+		JdbcUtils.executeQueries(connection, Arrays.asList(
+			"CREATE TABLE foo (id INT)",
+			"INSERT INTO foo VALUES (1)",
+			"INSERT INTO foo VALUES (2)"
+		));
+
+		assertThat(count("foo")).isEqualTo(2);
+	}
+
+	@Test
+	void it_should_do_nothing_without_statements() {
+		JdbcUtils.executeQueries(connection, Collections.emptyList());
+	}
+
+	@Test
+	void it_should_fail_with_invalid_single_statement() {
+		assertThatThrownBy(() -> JdbcUtils.executeQueries(connection, Collections.singletonList("INSERT INTO unknown VALUES (1)")))
+			.isInstanceOf(JdbcException.class)
+			.hasMessage("Cannot execute query: INSERT INTO unknown VALUES (1)");
+	}
+
+	private int count(String table) throws SQLException {
+		try (Statement statement = connection.createStatement(); ResultSet rs = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
+			rs.next();
+			return rs.getInt(1);
+		}
+	}
+}

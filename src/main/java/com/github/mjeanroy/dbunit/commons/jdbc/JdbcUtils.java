@@ -125,7 +125,8 @@ public final class JdbcUtils {
 	///
 	/// Note that:
 	/// - Nothing is executed if `queries` is empty.
-	/// - If `queries` contains only one query, it is executed directly (without a batch statement).
+	/// - If `queries` contains only one query, it is executed directly (without a batch statement), using
+	///   [Statement#execute(String)] so that any kind of statement (DDL, DML or query) is supported.
 	///
 	/// @param connection JDBC Connection.
 	/// @param queries SQL Queries.
@@ -136,7 +137,7 @@ public final class JdbcUtils {
 		}
 
 		if (queries.size() == 1) {
-			executeQuery(connection, queries.iterator().next());
+			execute(connection, queries.iterator().next());
 			return;
 		}
 
@@ -158,6 +159,24 @@ public final class JdbcUtils {
 		}
 		finally {
 			log.debug("Batched queries executed: {}", queries);
+		}
+	}
+
+	/// Execute a single SQL statement, whatever its kind (DDL, DML or query), and close it.
+	///
+	/// @param connection JDBC Connection.
+	/// @param query SQL statement.
+	/// @throws JdbcException If the SQL statement cannot be executed.
+	private static void execute(Connection connection, String query) {
+		log.debug("Executing query: {}", query);
+
+		try (Statement statement = connection.createStatement()) {
+			statement.execute(query);
+			log.debug("Query successfully executed: {}", query);
+		}
+		catch (SQLException ex) {
+			log.error("Error while executing query: {}", query);
+			throw new JdbcException("Cannot execute query: " + query, ex);
 		}
 	}
 }
