@@ -42,12 +42,14 @@ import static com.github.mjeanroy.dbunit.commons.reflection.Annotations.findAnno
 import static com.github.mjeanroy.dbunit.commons.reflection.Annotations.findAnnotations;
 
 /// Factory to create [DbUnitClassContext] from given input class.
+///
+/// Contexts are cached per class (using [ClassValue]), so annotations of a given class are parsed only once.
 final class DbUnitClassContextFactory {
 
 	/// A cache, using [ClassValue] under the hood.
 	private static final DbUnitClassContextValue CACHE = new DbUnitClassContextValue();
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private DbUnitClassContextFactory() {
 	}
 
@@ -81,9 +83,10 @@ final class DbUnitClassContextFactory {
 		}
 	}
 
-	/// Read dbUnit dataSet from class test class annotation.
+	/// Read DbUnit dataSet from test class annotations.
 	///
-	/// @return Parsed dataSet.
+	/// @param testClass The tested class.
+	/// @return Parsed dataSet, `null` if no dataset is defined.
 	/// @throws DbUnitException If dataSet parsing failed.
 	private static IDataSet readDataSet(Class<?> testClass) {
 		final List<DbUnitDataSet> annotations = findAnnotations(testClass, DbUnitDataSet.class);
@@ -102,6 +105,7 @@ final class DbUnitClassContextFactory {
 	/// Read and parse SQL initialization scripts configured (with [DbUnitInit] annotation) on given class.
 	///
 	/// @param testClass The tested class.
+	/// @return The SQL scripts.
 	private static List<SqlScript> extractSqlScript(Class<?> testClass) {
 		DbUnitInit annotation = findAnnotation(testClass, DbUnitInit.class);
 		return DbUnitAnnotationsParser.extractSqlScript(annotation);
@@ -110,6 +114,7 @@ final class DbUnitClassContextFactory {
 	/// Extract liquibase changelogs to execute when runner is initialized.
 	///
 	/// @param testClass The tested class.
+	/// @return The liquibase changelogs.
 	private static List<LiquibaseChangeLog> extractLiquibaseChangeLogs(Class<?> testClass) {
 		DbUnitLiquibase annotation = findAnnotation(testClass, DbUnitLiquibase.class);
 		return DbUnitAnnotationsParser.extractLiquibaseChangeLogs(annotation);
@@ -118,7 +123,7 @@ final class DbUnitClassContextFactory {
 	/// Extract [JdbcConnectionFactory] configuration from test annotated with [DbUnitConnection].
 	///
 	/// @param testClass The tested class.
-	/// @return The JDBC Connection Factory.
+	/// @return The JDBC Connection Factory, `null` if the class is not annotated.
 	private static JdbcConnectionFactory extractJdbcConnectionFactory(Class<?> testClass) {
 		DbUnitConnection annotation = findAnnotation(testClass, DbUnitConnection.class);
 		return DbUnitAnnotationsParser.extractJdbcConnectionFactory(annotation);
@@ -133,11 +138,10 @@ final class DbUnitClassContextFactory {
 		return DbUnitAnnotationsParser.extractReplacements(annotations);
 	}
 
-	/// Read DbUnit configuration interceptors, returns empty list if no configuration is set (never `null`).
+	/// Read DbUnit configuration from given class (default configuration is returned if no configuration is set).
 	///
 	/// @param testClass The class to scan for.
-	/// @return The list of interceptors.
-	/// @throws DbUnitException If instantiating the interceptor failed.
+	/// @return The configuration (never `null`).
 	private static Config readConfig(Class<?> testClass) {
 		DbUnitConfig annotation = findAnnotation(testClass, DbUnitConfig.class);
 		return DbUnitAnnotationsParser.readConfig(annotation);

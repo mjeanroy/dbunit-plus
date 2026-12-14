@@ -35,7 +35,7 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notBlank;
 /// Default values are:
 /// - Delimiter: `;`
 /// - Line comment: `--`
-/// - Block comment: starts with `&#47;*` and ends with `*&#47;`
+/// - Block comment: starts with `/*` and ends with `*/`
 ///
 /// This class is immutable, and so thread-safe.
 public class SqlScriptParserConfiguration {
@@ -46,10 +46,10 @@ public class SqlScriptParserConfiguration {
 	/// Default pattern to detect start of an SQL line comment (`--`).
 	private static final String DEFAULT_LINE_COMMENT = "--";
 
-	/// Default pattern to detect start of an SQL block comment (`&#47;*`).
+	/// Default pattern to detect start of an SQL block comment (`/*`).
 	private static final String DEFAULT_START_BLOCK_COMMENT = "/*";
 
-	/// Default pattern to detect end of an SQL line comment (`*&#47;`).
+	/// Default pattern to detect end of an SQL block comment (`*/`).
 	private static final String DEFAULT_END_BLOCK_COMMENT = "*/";
 
 	/// Default configuration.
@@ -62,9 +62,9 @@ public class SqlScriptParserConfiguration {
 		return new Builder();
 	}
 
-	/// Get new builder instance.
+	/// Get the default configuration.
 	///
-	/// @return Builder.
+	/// @return Default configuration.
 	public static SqlScriptParserConfiguration defaultConfiguration() {
 		return DEFAULT;
 	}
@@ -72,13 +72,13 @@ public class SqlScriptParserConfiguration {
 	/// SQL statement delimiter.
 	private final char delimiter;
 
-	/// SQL Line Comment (start with).
+	/// SQL Line Comment (starts with).
 	private final String lineComment;
 
-	/// SQL Block Comment (start with).
+	/// SQL Block Comment (starts with).
 	private final String startBlockComment;
 
-	/// SQL Block Comment (end with).
+	/// SQL Block Comment (ends with).
 	private final String endBlockComment;
 
 	/// Create configuration.
@@ -87,8 +87,8 @@ public class SqlScriptParserConfiguration {
 	/// @param lineComment SQL Line Comment.
 	/// @param startBlockComment SQL Block Comment (start with).
 	/// @param endBlockComment SQL Block Comment (end with).
-	/// @throws NullPointerException If one parameter is null.
-	/// @throws IllegalArgumentException If one parameter is empty or blank.
+	/// @throws NullPointerException If one of the comment patterns is `null`.
+	/// @throws IllegalArgumentException If delimiter is a whitespace character, or if one of the comment patterns is empty or blank.
 	private SqlScriptParserConfiguration(char delimiter, String lineComment, String startBlockComment, String endBlockComment) {
 		this.delimiter = notBlank(delimiter, "SQL delimiter must be defined");
 		this.lineComment = notBlank(lineComment, "Pattern for line comment start must be defined");
@@ -168,11 +168,11 @@ public class SqlScriptParserConfiguration {
 		private String lineComment;
 
 		/// Pattern to detect start of an SQL block comment.
-		/// Default is `&#47;*`.
+		/// Default is `/*`.
 		private String startBlockComment;
 
-		/// Pattern to detect stop of an SQL block comment.
-		/// Default is `*&#47;`.
+		/// Pattern to detect end of an SQL block comment.
+		/// Default is `*/`.
 		private String endBlockComment;
 
 		/// Create builder.
@@ -222,6 +222,8 @@ public class SqlScriptParserConfiguration {
 		/// Build new instance of [SqlScriptParserConfiguration].
 		///
 		/// @return New configuration.
+		/// @throws NullPointerException If one of the comment patterns is `null`.
+		/// @throws IllegalArgumentException If delimiter is a whitespace character, or if one of the comment patterns is empty or blank.
 		public SqlScriptParserConfiguration build() {
 			return new SqlScriptParserConfiguration(delimiter, lineComment, startBlockComment, endBlockComment);
 		}

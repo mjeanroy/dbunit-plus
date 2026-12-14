@@ -32,17 +32,17 @@ import org.junit.runners.model.InitializationError;
 import java.util.List;
 
 /// Implementation of JUnit [org.junit.runner.Runner] to fill and clear
-/// database between each tests.
+/// database between each test.
 ///
-/// Basically, this class add [DbUnitRule] to the test class when this runner is
+/// Basically, this class adds a [DbUnitRule] to each test when this runner is
 /// initialized.
 ///
-/// DbUnit configuration should be set using [DbUnitConnection] configuration:
+/// Database connection must be configured using [DbUnitConnection] annotation:
 ///
 /// ```
 ///   @RunWith(DbUnitJunitRunner.class)
 ///   @DbUnitConnection(url = "jdbc:hsqldb:mem:testdb", user = "SA", password = "")
-///   @bUnitDataSet("classpath:/dataset/xml")
+///   @DbUnitDataSet("classpath:/dataset/xml")
 ///   public class MyDaoTest {
 ///     @Test
 ///     public void test1() {
@@ -55,7 +55,7 @@ public class DbUnitJunitRunner extends BlockJUnit4ClassRunner {
 	/// Create runner.
 	///
 	/// @param klass Running class.
-	/// @throws InitializationError If an error occurred while creating Jdbc connection factory.
+	/// @throws InitializationError If the test class is malformed.
 	public DbUnitJunitRunner(Class<?> klass) throws InitializationError {
 		super(klass);
 	}

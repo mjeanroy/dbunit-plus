@@ -31,6 +31,6 @@ interface FactoryFunction<T> {
 
 	/// Create new instance of object.
 	///
-	/// @return New created instance.
+	/// @return Newly created instance.
 	T apply();
 }

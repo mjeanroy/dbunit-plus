@@ -34,8 +34,10 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 /// A JUnit 4 [Rule] that can be used to start/stop embedded database.
 ///
 /// Note that:
-/// -  When used as a [ClassRule], the embedded database will be started before all tests, and stopped after all tests.
-/// - When used as a [Rule], the embedded database will be started before each test, and stopped after each test.
+/// - The embedded database is created (and started) when the rule is instantiated.
+/// - When used as a [ClassRule], the embedded database will be stopped after all tests.
+/// - When used as a [Rule], the embedded database will be stopped after each test (JUnit 4 creates a new test
+///   instance, and so a new rule, for each test).
 ///
 /// Here is an example using the [ClassRule] annotation:
 ///
@@ -58,17 +60,18 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 /// ```
 public class EmbeddedDatabaseRule extends ExternalResource {
 
-	/// Instance of [EmbeddedDatabase].
+	/// Runner managing the [EmbeddedDatabase] instance.
 	private final EmbeddedDatabaseRunner dbRunner;
 
 	/// Create rule.
 	///
 	/// @param db Embedded database.
+	/// @throws NullPointerException If `db` is `null`.
 	public EmbeddedDatabaseRule(EmbeddedDatabase db) {
 		this.dbRunner = new EmbeddedDatabaseRunner(db);
 	}
 
-	/// Create rule with default builder.
+	/// Create rule with default builder (i.e. an HSQL database).
 	public EmbeddedDatabaseRule() {
 		this.dbRunner = new EmbeddedDatabaseRunner();
 	}
@@ -91,9 +94,9 @@ public class EmbeddedDatabaseRule extends ExternalResource {
 		dbRunner.after();
 	}
 
-	/// Gets currently created database instance.
+	/// Get the database instance.
 	///
-	/// @return Database instance, may be `null` until rule has been initialized.
+	/// @return Database instance, never `null`.
 	public EmbeddedDatabase getDb() {
 		return dbRunner.getDb();
 	}

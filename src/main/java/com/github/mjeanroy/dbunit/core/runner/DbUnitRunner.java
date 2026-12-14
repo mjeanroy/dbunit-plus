@@ -53,6 +53,13 @@ import java.util.Map;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
 /// Generic class to run DbUnit before/after test method invocation.
+///
+/// This runner is the core of the DbUnit+ integrations (JUnit 4 rule/runner, JUnit Jupiter extension, Spring
+/// test execution listener): it reads the DbUnit+ annotations of the test class (and test methods), and:
+/// - When it is created: executes SQL initialization scripts ([com.github.mjeanroy.dbunit.core.annotations.DbUnitInit]) and liquibase changelogs
+///   ([com.github.mjeanroy.dbunit.core.annotations.DbUnitLiquibase]).
+/// - Before each test: loads the dataset and executes the setup operation.
+/// - After each test: executes the tear down operation.
 public class DbUnitRunner {
 
 	/// Class Logger.
@@ -71,11 +78,15 @@ public class DbUnitRunner {
 	/// Create runner.
 	///
 	/// DbUnit DataSet will be automatically detected:
-	/// 1. If method to launch contains [DbUnitDataSet] annotation, it is used.
-	/// 2. If [DbUnitDataSet] annotation is not found, a log is displayed, but runner **will not failed.**
+	/// 1. If the test method is annotated with [DbUnitDataSet], it is used.
+	/// 2. Otherwise, the [DbUnitDataSet] annotation of the test class is used.
+	/// 3. If no [DbUnitDataSet] annotation is found, nothing is loaded, but runner **will not fail.**
+	///
+	/// Note that SQL initialization scripts and liquibase changelogs are executed by this constructor.
 	///
 	/// @param testClass Class to test.
 	/// @param factory Factory to get new SQL connection before and after test methods.
+	/// @throws NullPointerException If `testClass` or `factory` is `null`.
 	/// @throws DbUnitException If dataSet parsing failed.
 	public DbUnitRunner(Class<?> testClass, JdbcConnectionFactory factory) {
 		this(testClass, notNull(factory, "JDBC Connection Factory must be specified"), DbUnitClassContextFactory.from(testClass));
@@ -85,8 +96,9 @@ public class DbUnitRunner {
 	///
 	/// @param testClass Class to test.
 	/// @param dataSource DataSource to get new SQL connection before and after test methods.
+	/// @throws NullPointerException If `testClass` or `dataSource` is `null`.
 	/// @throws DbUnitException If dataSet parsing failed.
-	/// @see #DbUnitRunner
+	/// @see #DbUnitRunner(Class, JdbcConnectionFactory)
 	public DbUnitRunner(Class<?> testClass, DataSource dataSource) {
 		this(testClass, new JdbcDataSourceConnectionFactory(notNull(dataSource, "DataSource must not be null")));
 	}
@@ -95,10 +107,17 @@ public class DbUnitRunner {
 	/// be annotated with [DbUnitConnection].
 	///
 	/// @param testClass The tested class.
+	/// @throws DbUnitException If `testClass` is not annotated with [DbUnitConnection], or if dataSet parsing failed.
+	/// @see #DbUnitRunner(Class, JdbcConnectionFactory)
 	public DbUnitRunner(Class<?> testClass) {
 		this(testClass, null, DbUnitClassContextFactory.from(testClass));
 	}
 
+	/// Create runner.
+	///
+	/// @param testClass Class to test.
+	/// @param connectionFactory The connection factory, may be `null` (the one from the test context is then used).
+	/// @param ctx The test class context.
 	private DbUnitRunner(Class<?> testClass, JdbcConnectionFactory connectionFactory, DbUnitClassContext ctx) {
 		this.testClass = notNull(testClass, "Test Class must not be null");
 		this.ctx = ctx;
@@ -110,13 +129,14 @@ public class DbUnitRunner {
 	}
 
 	/// Load data set before test execution:
-	/// <ol>
-	///     - Get new SQL connection.
-	///     - Load DataSet and execute setup operation.
-	///     - Close SQL connection.
-	/// </ol>
+	/// 1. Get new SQL connection.
+	/// 2. Load DataSet and execute setup operation.
+	/// 3. Close SQL connection.
 	///
-	/// @param testMethod Method to execute.
+	/// Nothing is done if no dataset is defined for this test.
+	///
+	/// @param testMethod Method to execute, may be `null` (class configuration is then used).
+	/// @throws JdbcException If an error occurred while executing setup operation.
 	public void beforeTest(Method testMethod) {
 		setupOrTearDown(testMethod, SetupDbOperation.getInstance());
 	}
@@ -126,7 +146,10 @@ public class DbUnitRunner {
 	/// 2. Remove DataSet and execute tear down operation.
 	/// 3. Close SQL connection.
 	///
-	/// @param testMethod Executed method.
+	/// Nothing is done if no dataset is defined for this test.
+	///
+	/// @param testMethod Executed method, may be `null` (class configuration is then used).
+	/// @throws JdbcException If an error occurred while executing tear down operation.
 	public void afterTest(Method testMethod) {
 		setupOrTearDown(testMethod, TearDownDbOperation.getInstance());
 	}
@@ -138,13 +161,20 @@ public class DbUnitRunner {
 		return factory;
 	}
 
-	/// Get JDBC Connection to the target database.
+	/// Get a new JDBC Connection to the target database.
+	///
+	/// The caller is responsible for closing the returned connection.
 	///
 	/// @return SQL Connection.
 	public Connection getConnection() {
 		return factory.getConnection();
 	}
 
+	/// Execute setup or tear down operation.
+	///
+	/// @param testMethod The test method, may be `null`.
+	/// @param op The operation to execute.
+	/// @throws JdbcException If an error occurred while executing operation.
 	private void setupOrTearDown(Method testMethod, DbOperation op) {
 		// Read dataSet from method.
 		IDataSet dataSet = readDataSet(testMethod);
@@ -212,23 +242,24 @@ public class DbUnitRunner {
 		}
 	}
 
-	/// Read DbUnit configuration interceptor, returns `null` if no configuration is set.
+	/// Read DbUnit configuration of given method: if the method is not annotated with [DbUnitConfig], the
+	/// class configuration is returned.
 	///
-	/// @param method The method to scan for.
-	/// @return The interceptor, `null` if it is not configured.
-	/// @throws DbUnitException If instantiating the interceptor failed.
+	/// @param method The method to scan for, may be `null`.
+	/// @return The configuration, never `null`.
+	/// @throws com.github.mjeanroy.dbunit.exception.ClassInstantiationException If instantiating an interceptor failed.
 	private Config readConfig(Method method) {
 		DbUnitConfig annotation = Annotations.findAnnotation(method, DbUnitConfig.class);
 		return annotation == null ? ctx.getConfig() : DbUnitAnnotationsParser.readConfig(annotation);
 	}
 
-	/// Read DbUnit from tested method.
+	/// Read DbUnit dataset of tested method.
 	///
 	/// If method is not annotated with [DbUnitDataSet], dataSet from
 	/// class annotation is returned.
 	///
-	/// @param method Tested method.
-	/// @return DataSet.
+	/// @param method Tested method, may be `null`.
+	/// @return DataSet, may be `null`.
 	private IDataSet readDataSet(Method method) {
 		final IDataSet parentDataSet = ctx.getDataSet();
 		if (method == null) {
@@ -242,8 +273,7 @@ public class DbUnitRunner {
 
 	/// Run SQL initialization scripts when runner is initialized.
 	///
-	/// If a scripts failed, then entire process is stopped and an instance
-	/// of [DbUnitException] if thrown.
+	/// If a script fails, then entire process is stopped and an exception is thrown.
 	///
 	/// @param factory The JDBC Connection Factory.
 	private void runSqlScript(JdbcConnectionFactory factory) {
@@ -255,8 +285,7 @@ public class DbUnitRunner {
 
 	/// Run liquibase changelogs scripts when runner is initialized.
 	///
-	/// If a scripts failed, then entire process is stopped and an instance
-	/// of [DbUnitException] if thrown.
+	/// If a script fails, then entire process is stopped and an exception is thrown.
 	///
 	/// @param factory The JDBC Connection Factory.
 	private void runLiquibase(JdbcConnectionFactory factory) {

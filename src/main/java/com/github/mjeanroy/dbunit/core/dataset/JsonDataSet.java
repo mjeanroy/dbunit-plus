@@ -40,19 +40,21 @@ import org.dbunit.dataset.IDataSet;
 ///     ],
 ///
 ///     "table_name_2": [
-///       { "col1": 1, "col2": "value" }
+///       { "col1": 1, "col2": "value" },
 ///       { "col1": 2, "col2": "value" }
 ///     ]
 ///   }
 /// ```
+///
+/// Note that rows of the same table may define different columns: missing columns are set to `null`.
 public class JsonDataSet extends AbstractParseableDataSet {
 
 	/// Create JSON DataSet.
 	///
 	/// @param resource Input resource.
-	/// @param caseSensitiveTableNames Case Insensitivity Flag.
-	/// @param parser JSON Parser (will be used to parser input resource).
-	/// @throws DataSetException If JSON parsing fail.
+	/// @param caseSensitiveTableNames Case sensitivity flag for table names.
+	/// @param parser JSON Parser (will be used to parse input resource).
+	/// @throws DataSetException If JSON parsing fails.
 	JsonDataSet(
 		Resource resource,
 		boolean caseSensitiveTableNames,

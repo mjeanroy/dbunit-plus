@@ -27,7 +27,7 @@ package com.github.mjeanroy.dbunit.exception;
 /// DbUnit exception.
 ///
 /// This exception should be thrown by JUnit rule and DbUnit runner
-/// when initialization failed because of bad configuration.
+/// when initialization failed (for example, because of bad configuration).
 public class DbUnitException extends AbstractDbUnitException {
 
 	/// Create exception.

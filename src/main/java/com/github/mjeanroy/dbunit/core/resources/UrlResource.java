@@ -39,7 +39,11 @@ import static com.github.mjeanroy.dbunit.commons.io.Files.extractFilename;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 import static com.github.mjeanroy.dbunit.core.resources.ResourceScannerFactory.noOpScanner;
 
-/// Implementation of [Resource] backed by [URL] instance.
+/// Implementation of [Resource] backed by [URL] instance (HTTP or HTTPS only).
+///
+/// Note that:
+/// - This resource cannot be a directory (directory listing is not supported).
+/// - Checking for existence sends an HTTP request: the resource exists unless the server returns a 404 status.
 class UrlResource extends AbstractResource {
 
 	/// Class logger.

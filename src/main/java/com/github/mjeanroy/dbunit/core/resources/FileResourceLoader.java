@@ -27,12 +27,14 @@ package com.github.mjeanroy.dbunit.core.resources;
 import java.io.File;
 
 /// Load [Resource] from the file system.
+///
+/// Note that relative paths are resolved against the current working directory.
 class FileResourceLoader extends AbstractResourceLoaderStrategy {
 
 	/// Each resource must match this prefix, for example:
-	/// - `file:/foo.txt` must match
-	/// - `file/foo.txt` must not match
-	/// - `foo.txt` must not match
+	/// - `file:/foo.txt` matches
+	/// - `file/foo.txt` does not match
+	/// - `foo.txt` does not match
 	private static final String PREFIX = "file:";
 
 	/// The singleton instance.

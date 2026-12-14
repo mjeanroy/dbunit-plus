@@ -27,15 +27,21 @@ package com.github.mjeanroy.dbunit.core.jdbc;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-/// A foreign key manager is a (stateful) manager that can be used to
+/// A foreign key manager is a (stateful) manager that can be used to:
 /// - Disable foreign keys.
 /// - Re-enable foreign keys.
 ///
-/// Note that disabling/enabling foreign keys should always be executed in the following order:
-/// - First, foreign key constraints are disabled, ie {[JdbcForeignKeyManager#disable(Connection)] is called.
-/// - First, foreign key constraints are re-enabled, ie {[JdbcForeignKeyManager#enable(Connection)] is called.
+/// Foreign key managers can be configured using [com.github.mjeanroy.dbunit.core.annotations.DbUnitConfig#fkManagers()]:
+/// foreign keys are then disabled before each setup/tear down operation, and re-enabled after it.
 ///
-/// Executing `enable` before `disable` (i.e in the wrong order) **does not give any guarantee**.
+/// Note that disabling/enabling foreign keys should always be executed in the following order:
+/// - First, foreign key constraints are disabled, i.e. [JdbcForeignKeyManager#disable(Connection)] is called.
+/// - Then, foreign key constraints are re-enabled, i.e. [JdbcForeignKeyManager#enable(Connection)] is called.
+///
+/// Executing `enable` before `disable` (i.e. in the wrong order) **does not give any guarantee**.
+///
+/// Implementations used with [com.github.mjeanroy.dbunit.core.annotations.DbUnitConfig] must have a public
+/// no-argument constructor.
 ///
 /// Following implementations are currently supported out of the box:
 /// - MySQL: [MySQLForeignKeyManager]
@@ -46,6 +52,7 @@ import java.sql.SQLException;
 /// - H2: [H2ForeignKeyManager]
 /// - Oracle: [OracleForeignKeyManager]
 /// - Database supporting the standard `INFORMATION_SCHEMA`: [InformationSchemaForeignKeyManager]
+/// - Auto-detection, based on the JDBC connection URL: [AutoDetectForeignKeyManager]
 ///
 /// @see MariaDBForeignKeyManager
 /// @see MySQLForeignKeyManager
@@ -74,6 +81,6 @@ public interface JdbcForeignKeyManager {
 	/// - Do not close `connection`, it will be done at the end of the process.
 	///
 	/// @param connection SQL Connection.
-	/// @throws SQLException If an error occurred while disabling foreign keys.
+	/// @throws SQLException If an error occurred while enabling foreign keys.
 	void enable(Connection connection) throws SQLException;
 }

@@ -41,10 +41,23 @@ import java.util.stream.Collectors;
 
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
+/// DbUnit [DatabaseOperation] used to disable/enable foreign keys using a [JdbcForeignKeyManager].
+///
+/// This operation is stateful: it disables foreign keys the first time it is executed, re-enables
+/// them the second time it is executed, and so on.
 class JdbcForeignKeyManagerDatabaseOperation extends DatabaseOperation {
 
+	/// Class logger.
 	private static final Logger log = Loggers.getLogger(JdbcForeignKeyManagerDatabaseOperation.class);
 
+	/// Create a composite database operation that:
+	/// 1. Disables foreign keys, using all given foreign key managers.
+	/// 2. Executes given operation.
+	/// 3. Re-enables foreign keys, using all given foreign key managers.
+	///
+	/// @param operation The database operation, may be `null`.
+	/// @param fkManagers The foreign key managers, may be `null` or empty.
+	/// @return The composite operation, or `operation` if there is no foreign key manager.
 	static DatabaseOperation merge(DatabaseOperation operation, List<JdbcForeignKeyManager> fkManagers) {
 		log.debug("Create composite database operation with foreign key managers: {}", fkManagers);
 
@@ -86,9 +99,16 @@ class JdbcForeignKeyManagerDatabaseOperation extends DatabaseOperation {
 		);
 	}
 
+	/// The foreign key manager.
 	private final JdbcForeignKeyManager fkManager;
+
+	/// Flag to know if foreign keys are currently disabled.
 	private boolean applied;
 
+	/// Create operation.
+	///
+	/// @param fkManager The foreign key manager.
+	/// @throws NullPointerException If `fkManager` is `null`.
 	private JdbcForeignKeyManagerDatabaseOperation(JdbcForeignKeyManager fkManager) {
 		this.fkManager = notNull(fkManager, "Foreign key manager must be defined");
 	}

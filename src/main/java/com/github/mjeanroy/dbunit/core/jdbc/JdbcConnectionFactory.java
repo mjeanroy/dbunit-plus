@@ -26,18 +26,20 @@ package com.github.mjeanroy.dbunit.core.jdbc;
 
 import java.sql.Connection;
 
-/// Factory that should create instance of [Connection]. This
-/// connection will be used to populate database.
+/// Factory that should create instances of [Connection]. These
+/// connections will be used to populate database.
 ///
-/// **Important:** since instance of [Connection] are
-/// not thread safe, implementations should produce a new instance
-/// of [Connection] each calls
+/// **Important:** since instances of [Connection] are
+/// not thread-safe, implementations should produce a new instance
+/// of [Connection] on each call.
 public interface JdbcConnectionFactory {
 
 	/// Create new instance of [Connection].
 	///
-	/// Since [Connection] class is not thread-safe, implementation should
+	/// Since [Connection] class is not thread-safe, implementations should
 	/// create a new connection ready to use in current thread.
+	///
+	/// The caller is responsible for closing the returned connection.
 	///
 	/// @return SQL Connection.
 	/// @throws com.github.mjeanroy.dbunit.exception.JdbcException If an error occurred while creating [Connection].

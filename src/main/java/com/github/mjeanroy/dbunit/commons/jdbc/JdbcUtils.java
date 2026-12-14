@@ -36,17 +36,19 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/// Static JDBC Utilities, should only be used internally.
+/// Static JDBC utilities, should only be used internally.
 public final class JdbcUtils {
 
+	/// Class logger.
 	private static final Logger log = Loggers.getLogger(JdbcUtils.class);
 
+	/// Ensure non instantiation.
 	private JdbcUtils() {
 	}
 
-	/// Load JDBC Driver.
+	/// Load JDBC driver class (so that it can register itself in the `DriverManager`).
 	///
-	/// @param driverClassName Driver classname.
+	/// @param driverClassName Fully qualified driver class name.
 	/// @throws JdbcException If JDBC driver cannot be loaded.
 	public static void loadDriver(String driverClassName) {
 		log.info("Loading driver: {}", driverClassName);
@@ -59,12 +61,15 @@ public final class JdbcUtils {
 		}
 	}
 
-	/// Execute SQL Query and returns result.
+	/// Execute SQL query and return the result.
+	///
+	/// **Important**: the returned [ResultSet] (and its statement) is not closed by this method,
+	/// it is the responsibility of the caller to close it.
 	///
 	/// @param connection JDBC Connection.
 	/// @param query SQL Query.
 	/// @return JDBC Result Set.
-	/// @throws JdbcException If the SQL cannot be executed.
+	/// @throws JdbcException If the SQL query cannot be executed.
 	public static ResultSet executeQuery(Connection connection, String query) {
 		log.debug("Executing query: {}", query);
 
@@ -82,13 +87,16 @@ public final class JdbcUtils {
 		}
 	}
 
-	/// Execute SQL Query and returns mapped result.
+	/// Execute SQL query and return the mapped results.
+	///
+	/// The [ResultSet] is closed once all rows have been mapped.
 	///
 	/// @param connection JDBC Connection.
 	/// @param query SQL Query.
-	/// @param mapFunction The resultset mapping function, executed for each returned rows.
-	/// @return Results.
+	/// @param mapFunction The result set mapping function, executed for each returned row.
 	/// @param <T> Type of results being returned.
+	/// @return Mapped results, in the order they were returned by the database.
+	/// @throws JdbcException If the SQL query cannot be executed, or if a row cannot be mapped.
 	public static <T> List<T> executeQuery(Connection connection, String query, ResultSetMapFunction<T> mapFunction) {
 		log.debug("Executing query: {}", query);
 
@@ -113,10 +121,15 @@ public final class JdbcUtils {
 		}
 	}
 
-	/// Execute SQL Queries in a batch statement.
+	/// Execute SQL queries in a batch statement.
+	///
+	/// Note that:
+	/// - Nothing is executed if `queries` is empty.
+	/// - If `queries` contains only one query, it is executed directly (without a batch statement).
 	///
 	/// @param connection JDBC Connection.
 	/// @param queries SQL Queries.
+	/// @throws JdbcException If the SQL queries cannot be executed.
 	public static void executeQueries(Connection connection, Collection<String> queries) {
 		if (queries.isEmpty()) {
 			return;

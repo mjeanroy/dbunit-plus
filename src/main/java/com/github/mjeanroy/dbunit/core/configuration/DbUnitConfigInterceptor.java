@@ -30,8 +30,12 @@ import org.dbunit.database.IDatabaseConnection;
 /// An interceptor that can be used to apply some custom DbUnit configuration on a [DatabaseConfig] instance.
 /// This can be used, for instance, to enable [DatabaseConfig#FEATURE_QUALIFIED_TABLE_NAMES].
 ///
-/// Note that the instance will be created using reflection, therefore implementations must define a public
-/// empty constructor.
+/// Interceptors are executed each time a DbUnit connection is created, i.e. before each setup and
+/// tear down operation.
+///
+/// Note that when used with [com.github.mjeanroy.dbunit.core.annotations.DbUnitConfig], the instance will be
+/// created using reflection, therefore implementations must define a no-argument constructor (that should
+/// be public).
 public interface DbUnitConfigInterceptor {
 
 	/// Apply customization on the database configuration instance.
@@ -40,6 +44,10 @@ public interface DbUnitConfigInterceptor {
 	void applyConfiguration(DatabaseConfig config);
 
 	/// Apply customization on the database configuration instance.
+	///
+	/// This is the method called by the DbUnit runner: the default implementation simply
+	/// delegates to [#applyConfiguration(DatabaseConfig)], it can be overridden if the
+	/// database connection is needed to apply the configuration.
 	///
 	/// @param config The database configuration instance.
 	/// @param dbConnection The database connection.

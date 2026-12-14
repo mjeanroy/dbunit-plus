@@ -25,12 +25,13 @@
 package com.github.mjeanroy.dbunit.exception;
 
 /// Exception thrown when a class cannot be instantiated because of:
-/// - Missing empty public constructor.
-/// - The empty constructor is not public.
+/// - The class cannot be found.
+/// - The expected constructor (usually the no-argument constructor) is missing.
+/// - The constructor threw an exception.
 /// - Etc.
 public class ClassInstantiationException extends AbstractReflectionException {
 
-	/// The class that cannot be instantiated.
+	/// The class that cannot be instantiated, may be `null` (if the class cannot be found).
 	private final Class<?> klass;
 
 	/// Create the exception.
@@ -53,12 +54,12 @@ public class ClassInstantiationException extends AbstractReflectionException {
 
 	/// Class that cannot be instantiated.
 	///
-	/// @return The class.
+	/// @return The class, may be `null` (if the class cannot be found).
 	public Class<?> getKlass() {
 		return klass;
 	}
 
-	/// Create exception with a message saying that the empty public constructor is missing on given class.
+	/// Create exception with a message saying that the expected constructor is missing on given class.
 	///
 	/// @param klass The class.
 	/// @return The exception.
@@ -75,7 +76,7 @@ public class ClassInstantiationException extends AbstractReflectionException {
 		return new ClassInstantiationException(klass, cause);
 	}
 
-	/// Create exception with given original cause.
+	/// Create exception with given original cause, when the class is unknown (for example, if it cannot be found).
 	///
 	/// @param cause The original exception.
 	/// @return The exception.

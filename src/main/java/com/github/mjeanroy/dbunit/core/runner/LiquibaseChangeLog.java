@@ -38,7 +38,7 @@ final class LiquibaseChangeLog {
 
 	/// Create the liquibase changelog.
 	///
-	/// @param changeLog The changelog.
+	/// @param changeLog The changelog file path.
 	/// @throws NullPointerException If `changeLog` is `null`.
 	LiquibaseChangeLog(String changeLog) {
 		this.changeLog = notNull(changeLog, "Liquibase ChangeLog must not be null");

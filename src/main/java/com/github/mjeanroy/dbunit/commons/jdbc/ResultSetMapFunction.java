@@ -26,14 +26,16 @@ package com.github.mjeanroy.dbunit.commons.jdbc;
 
 import java.sql.ResultSet;
 
-/// Functional interface used to map [ResultSet] to another data structure.
+/// Functional interface used to map the current row of a [ResultSet] to another data structure.
 ///
 /// @param <T> Mapped type.
 public interface ResultSetMapFunction<T> {
 
-	/// Map `resultSet` to another type.
+	/// Map current row of `resultSet` to another type.
 	///
-	/// @param resultSet Input.
+	/// Implementations should not move the cursor of the result set.
+	///
+	/// @param resultSet Input, positioned on the row to map.
 	/// @return Output.
 	/// @throws Exception If an error occurred during mapping.
 	T apply(ResultSet resultSet) throws Exception;

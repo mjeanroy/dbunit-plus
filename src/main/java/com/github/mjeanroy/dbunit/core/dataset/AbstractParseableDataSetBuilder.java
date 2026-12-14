@@ -30,6 +30,11 @@ import com.github.mjeanroy.dbunit.loggers.Logger;
 import com.github.mjeanroy.dbunit.loggers.Loggers;
 import org.dbunit.dataset.DataSetException;
 
+/// Abstract builder for [AbstractParseableDataSet] instances.
+///
+/// @param <T> Type of the builder (used to return the concrete builder type in fluent methods).
+/// @param <PARSER> Type of the dataset parser.
+/// @param <DATASET> Type of the dataset being built.
 abstract class AbstractParseableDataSetBuilder<
 	T extends AbstractParseableDataSetBuilder<T, PARSER, DATASET>,
 	PARSER extends DatasetParser,
@@ -45,7 +50,7 @@ abstract class AbstractParseableDataSetBuilder<
 	/// The Dataset Parser (will be used to parse dataset file).
 	private PARSER parser;
 
-	/// Check if table names is case insensitive (default is `false`.
+	/// Check if table names are case-sensitive (default is `false`).
 	private boolean caseSensitiveTableNames;
 
 	/// Create builder.
@@ -73,7 +78,7 @@ abstract class AbstractParseableDataSetBuilder<
 		return self();
 	}
 
-	/// Override default parser.
+	/// Override default parser (if not set, a default parser is used, detected using classpath detection).
 	///
 	/// @param parser The parser.
 	/// @return Builder.
@@ -83,7 +88,7 @@ abstract class AbstractParseableDataSetBuilder<
 		return self();
 	}
 
-	/// Override default case sensitivity flag.
+	/// Override default case sensitivity flag for table names (default is `false`).
 	///
 	/// @param caseSensitiveTableNames Value for case sensitivity flag.
 	/// @return Builder.
@@ -93,7 +98,7 @@ abstract class AbstractParseableDataSetBuilder<
 		return self();
 	}
 
-	/// Create instance of [AbstractParseableDataSet].
+	/// Create instance of [AbstractParseableDataSet]: the resource is parsed immediately.
 	///
 	/// @return Instance of [AbstractParseableDataSet].
 	/// @throws DataSetException If an error occurred during data set creation.
@@ -116,6 +121,9 @@ abstract class AbstractParseableDataSetBuilder<
 
 	/// Create DataSet instance.
 	///
+	/// @param parser The dataset parser.
+	/// @param resource The dataset resource.
+	/// @param caseSensitiveTableNames Case sensitivity flag for table names.
 	/// @return The newly created dataset.
 	/// @throws DataSetException If an error occurred during data set creation.
 	abstract DATASET build(PARSER parser, Resource resource, boolean caseSensitiveTableNames) throws DataSetException;
@@ -146,6 +154,9 @@ abstract class AbstractParseableDataSetBuilder<
 		return caseSensitiveTableNames;
 	}
 
+	/// Return this builder, cast to its concrete type.
+	///
+	/// @return The builder.
 	@SuppressWarnings("unchecked")
 	private T self() {
 		return (T) this;

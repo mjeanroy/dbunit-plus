@@ -24,21 +24,21 @@
 
 package com.github.mjeanroy.dbunit.commons.lang;
 
-/// Static Objects Utilities.
+/// Static object utilities, should only be used internally.
 public final class Objects {
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private Objects() {
 	}
 
 	/// Get first non `null` value:
 	/// - If `o1` is not `null`, it is returned.
-	/// - Otherwise, return `o2`.
+	/// - Otherwise, `o2` is returned.
 	///
 	/// @param o1 First value.
 	/// @param o2 Second value.
 	/// @param <T> Type of values.
-	/// @return First non `null` value.
+	/// @return First non `null` value, `null` if both values are `null`.
 	public static <T> T firstNonNull(T o1, T o2) {
 		return o1 == null ? o2 : o1;
 	}

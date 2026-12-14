@@ -60,8 +60,8 @@ import static com.github.mjeanroy.dbunit.core.dataset.DataSetBuilderRowValue.jso
 /// Fluent builder for creating DbUnit [org.dbunit.dataset.IDataSet] instances
 /// entirely in Java code.
 ///
-/// This class provides a convenient, immutable DSL to assemble datasets without
-/// writing XML files. You can declare tables, rows, and column values using
+/// This class provides a convenient DSL to assemble datasets without
+/// writing dataset files. You can declare tables, rows, and column values using
 /// static factory methods and then call [#build()] to obtain a ready-to-use
 /// [org.dbunit.dataset.DefaultDataSet] for DbUnit tests.
 ///
@@ -69,7 +69,7 @@ import static com.github.mjeanroy.dbunit.core.dataset.DataSetBuilderRowValue.jso
 ///
 /// ```
 /// IDataSet dataSet = DataSetBuilder.builder()
-///   .table(
+///   .addTable(
 ///     DataSetBuilder.table("users",
 ///       DataSetBuilder.row(
 ///         DataSetBuilder.column("id", 1),
@@ -89,13 +89,19 @@ import static com.github.mjeanroy.dbunit.core.dataset.DataSetBuilderRowValue.jso
 ///
 /// ## Thread-safety
 ///
-/// The builder itself is mutable until [#build()] is invoked. After a
-/// `DataSetTable`, `DataSetRow`, or `DataSetRowValue` is
+/// The builder itself is mutable and not thread-safe. Once a
+/// [DataSetBuilderTable], [DataSetBuilderRow], or [DataSetBuilderRowValue] is
 /// created, those objects are immutable and safe to share.
 ///
-/// **Note:** All helper factory methods perform
-/// null/empty checks and throw [IllegalArgumentException] if arguments
-/// are invalid.
+/// ## Supported values
+///
+/// Supported column value types are: [Short], [Integer], [Long], [Float], [Double], [BigInteger],
+/// [BigDecimal], [Boolean], [String], [UUID], [Date], [OffsetDateTime], [LocalDateTime], [ZonedDateTime]
+/// and [LocalDate] (Java time values are converted to [Date], using the system default time zone for
+/// local values). Any other value can be serialized as JSON, using [#jsonColumn(String, Object)].
+///
+/// **Note:** All helper factory methods perform null/blank checks on table and column names
+/// and throw [NullPointerException] if names are `null` or blank.
 public final class DataSetBuilder {
 
 	/// Creates a new, empty `DataSetBuilder`.
@@ -111,6 +117,7 @@ public final class DataSetBuilder {
 	/// @param tableName Name of the table (must not be `null` or blank).
 	/// @param rows Rows to include (must not be `null`).
 	/// @return A new [DataSetBuilderTable].
+	/// @throws NullPointerException If `tableName` is `null` or blank, or if `rows` is `null`.
 	public static DataSetBuilderTable table(String tableName, Collection<DataSetBuilderRow> rows) {
 		return new DataSetBuilderTable(tableName, rows);
 	}
@@ -129,10 +136,12 @@ public final class DataSetBuilder {
 		return table(tableName, rows);
 	}
 
-	/// Creates a new [DataSetBuilderTable#builder(String)] from a table name.
+	/// Creates a new [DataSetBuilderTable.Builder] from a table name, that can be used to add rows one by one.
 	///
 	/// @param tableName Table name.
-	/// @return A new [DataSetBuilderTable].
+	/// @return A new [DataSetBuilderTable.Builder].
+	/// @throws IllegalArgumentException If `tableName` is empty.
+	/// @throws NullPointerException If `tableName` is `null`.
 	public static DataSetBuilderTable.Builder table(String tableName) {
 		return DataSetBuilderTable.builder(tableName);
 	}
@@ -141,40 +150,42 @@ public final class DataSetBuilder {
 	///
 	/// @param values Collection of column values.
 	/// @return A new [DataSetBuilderRow].
+	/// @throws IllegalArgumentException If the same column name is used more than once.
 	public static DataSetBuilderRow row(Collection<DataSetBuilderRowValue> values) {
 		return new DataSetBuilderRow(values);
 	}
 
-	/// Creates a [DataSetBuilderRow] by introspecting the members (public and privates) of a given object.
+	/// Creates a [DataSetBuilderRow] by introspecting the fields (public and private) of a given object.
 	///
-	/// This convenience method uses reflection to extract readable fields or
-	/// properties from the supplied instance.
+	/// This convenience method uses reflection to extract all declared fields
+	/// of the supplied instance, including inherited fields (note that static fields are also included).
 	///
-	/// Each discovered member name is automatically converted to _snake_case_, and its current value
-	/// is used as the column value.
+	/// Each discovered field name is automatically converted to _snake_case_, and its current value
+	/// is used as the column value. Fields annotated with [JsonBinder] are serialized as JSON.
 	///
-	/// The resulting `DataSetRow` contains one [DataSetBuilderRowValue] per
-	/// discovered member.
+	/// The resulting [DataSetBuilderRow] contains one [DataSetBuilderRowValue] per
+	/// discovered field.
 	///
-	/// If multiple fields with same name exists (for example in superclasses), the first value encountered is used.
+	/// If multiple fields with the same name exist (for example in superclasses), the field from the subclass is used.
 	///
 	/// **Example**
 	///
 	/// ```
-	/// class User{
+	/// class User {
 	///   private final long id = 1L;
 	///   private final String firstName = "John";
 	///   private final String lastName = "Doe";
 	/// }
 	///
-	/// // Produces columns: "id" -> 1L, "first_name" -> "John", last_name -> "Doe"`
-	/// DataSetRow row = DataSetBuilder.rowFromObject(new User());
+	/// // Produces columns: "id" -> 1L, "first_name" -> "John", "last_name" -> "Doe"
+	/// DataSetBuilderRow row = DataSetBuilder.rowFromObject(new User());
 	/// ```
 	///
 	/// @param o The object instance to introspect (must not be `null`).
 	/// @return a new [DataSetBuilderRow] containing one column/value pair for each extracted member of `o`.
 	/// @throws NullPointerException If `o` is `null`.
 	/// @throws com.github.mjeanroy.dbunit.exception.FieldAccessException If accessing a field value fails.
+	/// @throws UnsupportedOperationException If a field value type is not supported (see class documentation).
 	public static DataSetBuilderRow rowFromObject(Object o) {
 		Map<String, Field> values = extractMembers(
 			notNull(o, "Object instance must not be null")
@@ -211,12 +222,13 @@ public final class DataSetBuilder {
 	/// values.put("id", 1);
 	/// values.put("name", "Alice");
 	///
-	/// DataSetRow row = DataSetBuilder.rowFromMap(values);
+	/// DataSetBuilderRow row = DataSetBuilder.row(values);
 	/// ```
 	///
 	/// @param values A non-null map containing column names and their corresponding values.
 	/// @return a new [DataSetBuilderRow] containing one [DataSetBuilderRowValue] per entry in the map.
-	/// @throws NullPointerException if `values` is `null` or contains any `null` keys.
+	/// @throws NullPointerException if `values` is `null` or contains any `null` (or blank) keys.
+	/// @throws UnsupportedOperationException If a value type is not supported (see class documentation).
 	public static DataSetBuilderRow row(Map<String, Object> values) {
 		List<DataSetBuilderRowValue> rowValues = new ArrayList<>(
 			notNull(values, "Map values must not be null").size()
@@ -236,6 +248,7 @@ public final class DataSetBuilder {
 	/// @param value First column value.
 	/// @param others Optional additional values.
 	/// @return A new [DataSetBuilderRow].
+	/// @throws IllegalArgumentException If the same column name is used more than once.
 	public static DataSetBuilderRow row(DataSetBuilderRowValue value, DataSetBuilderRowValue... others) {
 		Collection<DataSetBuilderRowValue> values = new ArrayList<>(others.length + 1);
 		values.add(value);
@@ -244,7 +257,7 @@ public final class DataSetBuilder {
 	}
 
 	/// Creates a new immutable [DataSetBuilderRowValue] representing a single column
-	/// with `NULL` value.
+	/// with a `NULL` value.
 	///
 	/// @param columnName Column name (must not be `null` or blank).
 	/// @return A new [DataSetBuilderRowValue].
@@ -405,24 +418,40 @@ public final class DataSetBuilder {
 	/// Creates a new immutable [DataSetBuilderRowValue] representing a single column
 	/// and its value serialized as JSON.
 	///
+	/// The value is serialized when the dataset is built, using the JSON library detected on
+	/// the classpath (see [com.github.mjeanroy.dbunit.json.JsonsFactory#createDefaultSerializer()]).
+	///
 	/// @param columnName Column name (must not be `null` or blank).
-	/// @param value Value to serialize as JSON.
+	/// @param value Value to serialize as JSON (may be `null`).
 	/// @return A new [DataSetBuilderRowValue].
 	public static DataSetBuilderRowValue jsonColumn(String columnName, Object value) {
 		return column(columnName, value, jsonBinder());
 	}
 
+	/// Creates a new [DataSetBuilderRowValue], with the binder associated with the value type.
+	///
+	/// @param columnName Column name.
+	/// @param value Column value.
+	/// @return A new [DataSetBuilderRowValue].
+	/// @throws UnsupportedOperationException If value type is not supported.
 	private static DataSetBuilderRowValue column(String columnName, Object value) {
 		return column(columnName, value, binder(value));
 	}
 
+	/// Creates a new [DataSetBuilderRowValue].
+	///
+	/// @param columnName Column name.
+	/// @param value Column value.
+	/// @param binder Binder used to convert value to a value supported by DbUnit.
+	/// @return A new [DataSetBuilderRowValue].
 	private static DataSetBuilderRowValue column(String columnName, Object value, Binder<?, ?> binder) {
 		return new DataSetBuilderRowValue(columnName, value, binder);
 	}
 
-	/// List of tables.
+	/// Tables, indexed by name (insertion order is preserved).
 	private final Map<String, DataSetBuilderTable> tables;
 
+	/// Create builder, use [#builder()] instead.
 	private DataSetBuilder() {
 		this.tables = new LinkedHashMap<>();
 	}
@@ -467,7 +496,10 @@ public final class DataSetBuilder {
 	}
 
 	/// Builds a [org.dbunit.dataset.DefaultDataSet] containing all tables
-	/// added to this builder.
+	/// added to this builder (in insertion order).
+	///
+	/// The columns of each table are the union of the columns of all its rows (columns missing
+	/// in a row are set to `null`).
 	///
 	/// Subsequent modifications to the builder do not affect the returned dataset.
 	///
@@ -484,9 +516,10 @@ public final class DataSetBuilder {
 	}
 
 	/// Annotate field that should be serialized as JSON when persisted to
-	/// the database using the [DataSetBuilder].
-	/// Note that the appropriate JSON library will automatically detected using
-	/// classpath detection, Jackson and GSON being currently supported.
+	/// the database using [DataSetBuilder#rowFromObject(Object)].
+	///
+	/// Note that the appropriate JSON library will be automatically detected using
+	/// classpath detection, Jackson and Gson being currently supported.
 	@Retention(RetentionPolicy.RUNTIME)
 	@Inherited
 	@Documented

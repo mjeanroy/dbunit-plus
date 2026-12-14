@@ -37,19 +37,33 @@ import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
 import static java.util.Collections.singletonList;
 
 /// Implementation of [JdbcForeignKeyManager] for MySQL DBMS.
+///
+/// Foreign keys (from all schemas visible to the connection user) are dropped when disabled, and re-created
+/// (with the same columns, references and update/delete rules) when enabled.
 public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignKeyManager<MySQLForeignKeyManager.ForeignKeyConstraint> {
 
+	/// Name of the column containing the constraint schema.
 	private static final String C_CONSTRAINT_SCHEMA = "constraint_schema";
+	/// Name of the column containing the constraint name.
 	private static final String C_CONSTRAINT_NAME = "constraint_name";
+	/// Name of the column containing the table schema.
 	private static final String C_TABLE_SCHEMA = "table_schema";
+	/// Name of the column containing the table name.
 	private static final String C_TABLE_NAME = "table_name";
+	/// Name of the column containing the referenced table schema.
 	private static final String C_REFERENCED_TABLE_SCHEMA = "referenced_table_schema";
+	/// Name of the column containing the referenced table name.
 	private static final String C_REFERENCED_TABLE_NAME = "referenced_table_name";
+	/// Name of the column containing the update rule.
 	private static final String C_UPDATE_RULE = "update_rule";
+	/// Name of the column containing the delete rule.
 	private static final String C_DELETE_RULE = "delete_rule";
+	/// Name of the column containing the (comma-separated) table columns.
 	private static final String C_TABLE_COLUMNS = "table_columns";
+	/// Name of the column containing the (comma-separated) referenced table columns.
 	private static final String C_REFERENCED_TABLE_COLUMNS = "referenced_table_columns";
 
+	/// Function used to map introspection query results.
 	private static final ForeignKeyConstraintsMapFunction mapFunction = new ForeignKeyConstraintsMapFunction();
 
 	/// Create FK Manager.
@@ -146,18 +160,43 @@ public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 		);
 	}
 
+	/// Introspected foreign key constraint.
 	static final class ForeignKeyConstraint {
+		/// The constraint schema.
 		private final String constraintSchema;
+		/// The constraint name.
 		private final String constraintName;
+		/// The table schema.
 		private final String tableSchema;
+		/// The table name.
 		private final String tableName;
+		/// The (comma-separated) table columns.
 		private final String columnName;
+		/// The referenced table schema.
 		private final String referencedTableSchema;
+		/// The referenced table name.
 		private final String referencedTableName;
+		/// The (comma-separated) referenced table columns.
 		private final String referencedColumnName;
+		/// The update rule (e.g. `CASCADE`).
 		private final String updateRule;
+		/// The delete rule (e.g. `CASCADE`).
 		private final String deleteRule;
 
+		/// Create foreign key constraint.
+		///
+		/// @param constraintSchema The constraint schema.
+		/// @param constraintName The constraint name.
+		/// @param tableSchema The table schema.
+		/// @param tableName The table name.
+		/// @param columnName The (comma-separated) table columns.
+		/// @param referencedTableSchema The referenced table schema.
+		/// @param referencedTableName The referenced table name.
+		/// @param referencedColumnName The (comma-separated) referenced table columns.
+		/// @param updateRule The update rule (e.g. `CASCADE`).
+		/// @param deleteRule The delete rule (e.g. `CASCADE`).
+		/// @throws NullPointerException If one parameter is `null`.
+		/// @throws IllegalArgumentException If one parameter is empty.
 		private ForeignKeyConstraint(
 			String constraintSchema,
 			String constraintName,
@@ -238,8 +277,10 @@ public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 		}
 	}
 
+	/// Function mapping introspection query results to [ForeignKeyConstraint].
 	private static final class ForeignKeyConstraintsMapFunction implements ResultSetMapFunction<ForeignKeyConstraint> {
 
+		/// Create function.
 		private ForeignKeyConstraintsMapFunction() {
 		}
 

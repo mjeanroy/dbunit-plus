@@ -32,6 +32,8 @@ import com.github.mjeanroy.dbunit.loggers.Loggers;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
 /// Function to execute liquibase update scripts against SQL connection.
+///
+/// Note that liquibase must be available on the classpath.
 class LiquibaseChangeLogExecutor {
 
 	/// Class Logger.
@@ -43,10 +45,15 @@ class LiquibaseChangeLogExecutor {
 	/// Create function.
 	///
 	/// @param factory Connection factory.
+	/// @throws NullPointerException If `factory` is `null`.
 	LiquibaseChangeLogExecutor(JdbcConnectionFactory factory) {
 		this.factory = notNull(factory, "JDBC Connection factory must not be null");
 	}
 
+	/// Execute given liquibase changelog.
+	///
+	/// @param changeLog The changelog.
+	/// @throws com.github.mjeanroy.dbunit.exception.DbUnitException If liquibase update fails.
 	void execute(LiquibaseChangeLog changeLog) {
 		log.debug("Running liquibase updater against: {}", changeLog);
 		LiquibaseUpdater liquibaseUpdater = new LiquibaseUpdater(changeLog.getChangeLog(), factory);

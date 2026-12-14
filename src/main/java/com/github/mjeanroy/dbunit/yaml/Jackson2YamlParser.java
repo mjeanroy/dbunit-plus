@@ -57,6 +57,8 @@ class Jackson2YamlParser extends AbstractYamlParser implements YamlParser {
 	/// Create a new [Jackson2YamlParser].
 	///
 	/// Constructor is private to enforce singleton usage.
+	///
+	/// @param objectMapper The [ObjectMapper] to use.
 	private Jackson2YamlParser(ObjectMapper objectMapper) {
 		this.objectMapper = objectMapper;
 	}
@@ -67,7 +69,9 @@ class Jackson2YamlParser extends AbstractYamlParser implements YamlParser {
 		return (Map<String, Object>) objectMapper.readValue(reader, Map.class);
 	}
 
+	/// Lazy holder of the singleton instance (initialized on first access).
 	private static final class Holder {
+		/// The singleton instance.
 		private static final Jackson2YamlParser INSTANCE = new Jackson2YamlParser(
 			new ObjectMapper(new YAMLFactory()).findAndRegisterModules()
 		);

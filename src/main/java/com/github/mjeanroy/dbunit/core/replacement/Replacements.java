@@ -36,7 +36,16 @@ import java.util.Objects;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notBlank;
 import static java.util.Collections.unmodifiableMap;
 
-/// Replacement Objects.
+/// Replacement objects: a set of keys associated with their replacement values.
+///
+/// Replacements are applied to datasets before they are loaded into the database (using a DbUnit
+/// [org.dbunit.dataset.ReplacementDataSet]): each dataset value that is exactly equal to a key is
+/// replaced with the associated value (for example, `"[NULL]"` can be replaced with `null`).
+///
+/// Instances are immutable, and can be created using [#builder()].
+///
+/// @see ReplacementsProvider
+/// @see com.github.mjeanroy.dbunit.core.annotations.DbUnitReplacements
 public class Replacements {
 
 	/// Create single replacement entry.
@@ -44,6 +53,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, byte value) {
 		return new Builder().put(key, value).build();
 	}
@@ -53,6 +64,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, short value) {
 		return new Builder().put(key, value).build();
 	}
@@ -62,6 +75,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, int value) {
 		return new Builder().put(key, value).build();
 	}
@@ -71,6 +86,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, long value) {
 		return new Builder().put(key, value).build();
 	}
@@ -80,6 +97,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, float value) {
 		return new Builder().put(key, value).build();
 	}
@@ -89,6 +108,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, double value) {
 		return new Builder().put(key, value).build();
 	}
@@ -98,6 +119,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, boolean value) {
 		return new Builder().put(key, value).build();
 	}
@@ -107,6 +130,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, char value) {
 		return new Builder().put(key, value).build();
 	}
@@ -116,6 +141,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, BigDecimal value) {
 		return new Builder().put(key, value).build();
 	}
@@ -125,6 +152,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, BigInteger value) {
 		return new Builder().put(key, value).build();
 	}
@@ -134,6 +163,8 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, Date value) {
 		return new Builder().put(key, value).build();
 	}
@@ -143,14 +174,18 @@ public class Replacements {
 	/// @param key Replacement key.
 	/// @param value Replacement value.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key, String value) {
 		return new Builder().put(key, value).build();
 	}
 
-	/// Create single replacement entry.
+	/// Create single replacement entry, replacing given key with `null`.
 	///
 	/// @param key Replacement key.
 	/// @return The replacements.
+	/// @throws NullPointerException If `key` is `null`.
+	/// @throws IllegalArgumentException If `key` is empty or blank.
 	public static Replacements singletonReplacement(String key) {
 		return new Builder().put(key).build();
 	}
@@ -162,7 +197,7 @@ public class Replacements {
 		return new Builder();
 	}
 
-	/// List of replacements objects.
+	/// Replacement values, indexed by key.
 	private final Map<String, Object> replacements;
 
 	/// Create new replacements.
@@ -172,9 +207,9 @@ public class Replacements {
 		this.replacements = unmodifiableMap(replacements);
 	}
 
-	/// Get the list of all replacement objects.
+	/// Get all replacement values, indexed by key.
 	///
-	/// @return Replacement Objects.
+	/// @return Replacement values (unmodifiable map).
 	public Map<String, Object> getReplacements() {
 		return replacements;
 	}
@@ -206,6 +241,8 @@ public class Replacements {
 	}
 
 	/// Builder used to create new replacements objects.
+	///
+	/// Note that adding a replacement for a key that has already been added overrides the previous value.
 	public static class Builder {
 
 		/// List of added replacements objects.
@@ -508,11 +545,18 @@ public class Replacements {
 		/// @return Builder.
 		/// @throws NullPointerException If `key` is `null`.
 		/// @throws IllegalArgumentException If `key` is empty or blank.
-		/// @see #addReplacement(String, int)
+		/// @see #addReplacement(String)
 		public Builder put(String key) {
 			return addReplacement(key);
 		}
 
+		/// Add new replacement.
+		///
+		/// @param key Key (pattern) to replace.
+		/// @param value Value to use to replace key, may be `null`.
+		/// @return Builder.
+		/// @throws NullPointerException If `key` is `null`.
+		/// @throws IllegalArgumentException If `key` is empty or blank.
 		private Builder add(String key, Object value) {
 			this.replacements.put(notBlank(key, "Replacement key must be defined"), value);
 			return this;

@@ -30,7 +30,8 @@ import com.github.mjeanroy.dbunit.loggers.Loggers;
 
 import java.sql.Connection;
 
-/// Abstract connection factory that can be used to automatically wrap exception.
+/// Abstract connection factory that can be used to automatically wrap exceptions: any exception thrown
+/// while creating the connection is wrapped into a [JdbcException].
 public abstract class AbstractJdbcConnectionFactory implements JdbcConnectionFactory {
 
 	/// Class Logger.
@@ -53,7 +54,7 @@ public abstract class AbstractJdbcConnectionFactory implements JdbcConnectionFac
 		}
 	}
 
-	/// Create SQL connection (thrown exception will be catch and wrap into [JdbcException].
+	/// Create SQL connection (thrown exceptions will be caught and wrapped into [JdbcException]).
 	///
 	/// @return SQL Connection.
 	/// @throws Exception If an error occurred during creation.

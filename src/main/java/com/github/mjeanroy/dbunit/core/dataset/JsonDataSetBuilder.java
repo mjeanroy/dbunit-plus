@@ -31,9 +31,11 @@ import org.dbunit.dataset.DataSetException;
 
 /// Builder for [JsonDataSet] instances.
 ///
-/// If not set, JSON parser will be created using classpath detection.
+/// If not set, JSON parser will be created using SPI lookup first, then using classpath detection
+/// (see [JsonsFactory#createDefaultParser()]).
 ///
 /// Supported implementations are (checked in order):
+/// - Jackson 3
 /// - Jackson 2
 /// - Gson
 /// - Jackson 1

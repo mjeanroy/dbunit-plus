@@ -31,19 +31,27 @@ import org.springframework.test.context.TestExecutionListener;
 
 import java.util.List;
 
-/// Allow execution of several [TestExecutionListener] in the right order.
+/// Allow execution of several [TestExecutionListener] in the right order:
+/// - "Before" callbacks are executed in the given order.
+/// - "After" callbacks are executed in the reverse order.
+///
+/// Note that all listeners are always executed, even if one of them fails: in this case, the last
+/// exception is rethrown once all listeners have been executed.
 class CompositeTestExecutionListener implements TestExecutionListener {
 
 	/// Class Logger.
 	private static final Logger log = Loggers.getLogger(CompositeTestExecutionListener.class);
 
-	/// Set of listener to execute before test execution.
+	/// Set of listeners to execute before test execution.
 	private final TestExecutionListener[] listeners;
 
 	/// Set of listeners to execute after test execution: basically only the original listeners in
 	/// reverse order.
 	private final TestExecutionListener[] reverseListeners;
 
+	/// Create composite listener.
+	///
+	/// @param listeners The listeners, in the order "before" callbacks should be executed.
 	CompositeTestExecutionListener(List<TestExecutionListener> listeners) {
 		int size = listeners.size();
 
@@ -94,6 +102,11 @@ class CompositeTestExecutionListener implements TestExecutionListener {
 		);
 	}
 
+	/// Execute given function on each listener.
+	///
+	/// @param listeners The listeners.
+	/// @param func The function to execute.
+	/// @throws Exception The last exception thrown by a listener, if any.
 	private void execute(TestExecutionListener[] listeners, ListenerFunction func) throws Exception {
 		Exception ex = null;
 
@@ -113,8 +126,13 @@ class CompositeTestExecutionListener implements TestExecutionListener {
 		}
 	}
 
+	/// Function executed on a listener.
 	private interface ListenerFunction {
 
+		/// Execute function.
+		///
+		/// @param listener The listener.
+		/// @throws Exception If an error occurred.
 		void apply(TestExecutionListener listener) throws Exception;
 	}
 }

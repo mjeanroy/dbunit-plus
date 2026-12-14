@@ -25,7 +25,7 @@
 package com.github.mjeanroy.dbunit.loggers;
 
 /// Implementation of [Logger] that does nothing.
-/// Used when no appropriate implement can be selected.
+/// Used when no appropriate implementation can be selected.
 class NoopLogger implements Logger {
 
 	/// Create logger.

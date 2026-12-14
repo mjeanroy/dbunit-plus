@@ -24,8 +24,8 @@
 
 package com.github.mjeanroy.dbunit.exception;
 
-/// Abstract representation of library exception.
-/// This exception should provide an unique way to cache low level exception.
+/// Abstract representation of library exceptions (all library exceptions are unchecked).
+/// This exception should provide a unique way to catch low level exceptions.
 abstract class AbstractDbUnitException extends RuntimeException {
 
 	/// Wrap original exception.

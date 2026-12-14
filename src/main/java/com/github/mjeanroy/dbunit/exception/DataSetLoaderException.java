@@ -24,7 +24,7 @@
 
 package com.github.mjeanroy.dbunit.exception;
 
-/// Exception thrown when DataSet cannot be loaded.
+/// Exception thrown when a DataSet resource cannot be loaded.
 public class DataSetLoaderException extends AbstractDbUnitException {
 
 	/// Wrap original exception.

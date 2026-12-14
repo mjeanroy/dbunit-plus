@@ -28,7 +28,11 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 /// Instance of [JdbcForeignKeyManager] that will auto-detect the underlying implementation
-/// to use based on the JDBC connection URL.
+/// to use based on the JDBC connection URL (MySQL, MariaDB, PostgreSQL, MS SQL Server, Oracle, H2 and HSQLDB
+/// are currently supported).
+///
+/// The implementation is detected each time foreign keys are disabled, and the same implementation is used
+/// to re-enable them.
 ///
 /// @see PostgresForeignKeyManager
 /// @see MySQLForeignKeyManager
@@ -39,7 +43,10 @@ import java.sql.SQLException;
 /// @see HsqldbForeignKeyManager
 public final class AutoDetectForeignKeyManager implements JdbcForeignKeyManager {
 
+	/// The detected driver, `null` if foreign keys are not currently disabled.
 	private JdbcDriver driver;
+
+	/// The detected foreign key manager, `null` if foreign keys are not currently disabled.
 	private JdbcForeignKeyManager fkManager;
 
 	/// Create foreign key manager.
@@ -47,6 +54,10 @@ public final class AutoDetectForeignKeyManager implements JdbcForeignKeyManager 
 		super();
 	}
 
+	/// {@inheritDoc}
+	///
+	/// @throws IllegalStateException If foreign keys are already disabled.
+	/// @throws UnsupportedOperationException If the database cannot be detected from the connection URL.
 	@Override
 	public synchronized void disable(Connection connection) throws SQLException {
 		checkInitialState();
@@ -54,6 +65,9 @@ public final class AutoDetectForeignKeyManager implements JdbcForeignKeyManager 
 		disableForeignKeys(connection);
 	}
 
+	/// {@inheritDoc}
+	///
+	/// @throws IllegalStateException If foreign keys have not been disabled before, or if the database has changed.
 	@Override
 	public synchronized void enable(Connection connection) throws SQLException {
 		checkState();
@@ -62,14 +76,25 @@ public final class AutoDetectForeignKeyManager implements JdbcForeignKeyManager 
 		restoreInitialState();
 	}
 
+	/// Disable foreign keys using the detected foreign key manager.
+	///
+	/// @param connection SQL Connection.
+	/// @throws SQLException If an error occurred while disabling foreign keys.
 	private void disableForeignKeys(Connection connection) throws SQLException {
 		fkManager.disable(connection);
 	}
 
+	/// Enable foreign keys using the detected foreign key manager.
+	///
+	/// @param connection SQL Connection.
+	/// @throws SQLException If an error occurred while enabling foreign keys.
 	private void enableForeignKeys(Connection connection) throws SQLException {
 		fkManager.enable(connection);
 	}
 
+	/// Ensure that foreign keys are not already disabled.
+	///
+	/// @throws IllegalStateException If foreign keys are already disabled.
 	private void checkInitialState() {
 		if (driver != null || fkManager != null) {
 			throw new IllegalStateException(
@@ -78,6 +103,11 @@ public final class AutoDetectForeignKeyManager implements JdbcForeignKeyManager 
 		}
 	}
 
+	/// Detect JDBC driver (and the associated foreign key manager) using the connection URL.
+	///
+	/// @param connection SQL Connection.
+	/// @throws SQLException If database metadata cannot be read.
+	/// @throws UnsupportedOperationException If the database cannot be detected.
 	private void autoDetectJdbcDriver(Connection connection) throws SQLException {
 		String jdbcUrl = connection.getMetaData().getURL();
 		driver = JdbcDriver.findOne(jdbcUrl);
@@ -93,6 +123,11 @@ public final class AutoDetectForeignKeyManager implements JdbcForeignKeyManager 
 		fkManager = driver.fkManager();
 	}
 
+	/// Ensure that the JDBC driver has not changed since foreign keys have been disabled.
+	///
+	/// @param connection SQL Connection.
+	/// @throws SQLException If database metadata cannot be read.
+	/// @throws IllegalStateException If the JDBC driver has changed.
 	private void checkJdbcDriver(Connection connection) throws SQLException {
 		String jdbcUrl = connection.getMetaData().getURL();
 		JdbcDriver currentDriver = JdbcDriver.findOne(jdbcUrl);
@@ -106,6 +141,9 @@ public final class AutoDetectForeignKeyManager implements JdbcForeignKeyManager 
 		}
 	}
 
+	/// Ensure that foreign keys have been disabled.
+	///
+	/// @throws IllegalStateException If foreign keys have not been disabled.
 	private void checkState() {
 		if (driver == null || fkManager == null) {
 			throw new IllegalStateException(
@@ -114,6 +152,7 @@ public final class AutoDetectForeignKeyManager implements JdbcForeignKeyManager 
 		}
 	}
 
+	/// Restore initial state (i.e. foreign keys are not disabled).
 	private void restoreInitialState() {
 		this.driver = null;
 		this.fkManager = null;

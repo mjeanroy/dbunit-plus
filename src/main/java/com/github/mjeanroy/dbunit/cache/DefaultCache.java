@@ -34,13 +34,17 @@ import java.util.concurrent.FutureTask;
 
 import static com.github.mjeanroy.dbunit.commons.lang.Exceptions.launderThrowable;
 
-/// Dependency free [Cache] implementation.
+/// Dependency-free [Cache] implementation.
+///
+/// This implementation is thread-safe: values are computed only once per key, even
+/// if several threads request the same key concurrently (other threads wait for the
+/// computation to complete). Entries are never evicted, unless the cache is cleared.
 ///
 /// @param <K> Type of keys.
 /// @param <V> Type of values.
 class DefaultCache<K, V> implements Cache<K, V> {
 
-	/// Internal cache.
+	/// Internal cache: each key is associated with the (possibly pending) computation of its value.
 	private final ConcurrentMap<K, Future<V>> map;
 
 	/// Cache loader, used to compute values in the cache.
@@ -56,7 +60,7 @@ class DefaultCache<K, V> implements Cache<K, V> {
 
 	@Override
 	public V load(final K key) {
-		// Use while true to retry parsing in case of CancellationException
+		// Loop to retry computation in case of CancellationException or InterruptedException
 		boolean interrupted = false;
 		V value = null;
 

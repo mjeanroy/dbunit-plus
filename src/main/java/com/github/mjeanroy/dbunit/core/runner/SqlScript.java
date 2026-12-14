@@ -39,7 +39,7 @@ final class SqlScript {
 
 	/// Create the SQL Script.
 	///
-	/// @param queries The list of queries.
+	/// @param queries The list of queries (not copied, should not be modified).
 	/// @throws NullPointerException If `queries` is `null`.
 	SqlScript(List<String> queries) {
 		this.queries = notNull(queries, "Queries must not be null");

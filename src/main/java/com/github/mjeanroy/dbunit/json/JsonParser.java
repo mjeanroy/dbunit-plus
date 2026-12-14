@@ -28,6 +28,10 @@ import java.io.Reader;
 import java.util.Map;
 
 /// Parse JSON input and return [Map].
+///
+/// Custom implementations can be registered using the standard Java [java.util.ServiceLoader]
+/// mechanism (i.e. declared in `META-INF/services/com.github.mjeanroy.dbunit.json.JsonParser`): they take
+/// precedence over built-in implementations (see [JsonsFactory]).
 public interface JsonParser {
 
 	/// Read and deserialize JSON content from the given [Reader].
@@ -39,6 +43,7 @@ public interface JsonParser {
 	///
 	/// @param reader the reader containing JSON content (must not be `null`)
 	/// @return the parsed JSON object as a [Map]
+	/// @throws com.github.mjeanroy.dbunit.exception.JsonException If the JSON content cannot be parsed (built-in implementations).
 	Map<String, Object> readObject(Reader reader);
 }
 

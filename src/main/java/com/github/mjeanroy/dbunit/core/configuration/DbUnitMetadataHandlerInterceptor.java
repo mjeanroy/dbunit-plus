@@ -35,7 +35,8 @@ public final class DbUnitMetadataHandlerInterceptor extends AbstractDbUnitProper
 
 	/// Create the interceptor.
 	///
-	/// @param metadataHandlerClass The metadata handler implementation.
+	/// @param metadataHandlerClass The metadata handler implementation, instantiated immediately using its no-argument constructor.
+	/// @throws com.github.mjeanroy.dbunit.exception.ClassInstantiationException If the class cannot be instantiated.
 	public DbUnitMetadataHandlerInterceptor(Class<? extends IMetadataHandler> metadataHandlerClass) {
 		this(ClassUtils.instantiate(metadataHandlerClass));
 	}

@@ -51,6 +51,8 @@ import static com.github.mjeanroy.dbunit.commons.reflection.ClassUtils.instantia
 import static com.github.mjeanroy.dbunit.commons.reflection.ClassUtils.isPresent;
 
 /// Run liquibase change sets against SQL connection.
+///
+/// Note that liquibase must be available on the classpath.
 public class LiquibaseUpdater {
 
 	/// Class Logger.
@@ -61,6 +63,9 @@ public class LiquibaseUpdater {
 	/// 2. If `path` is prefixed with `file:`, then file will be loaded from file system.
 	/// 3. If `path` is prefixed with `http[s]:`, then file will be loaded from URL.
 	/// 4. If `path` is not prefixed with anything, then default is classpath loading.
+	///
+	/// Note that the change log must be resolvable as a file on the file system (i.e. a classpath resource
+	/// packaged inside a JAR file is not supported).
 	private final String changeLog;
 
 	/// Factory used to get instance of [Connection].
@@ -70,15 +75,15 @@ public class LiquibaseUpdater {
 	///
 	/// @param changeLog Change Log path.
 	/// @param factory JDBC Factory.
-	/// @throws NullPointerException If `changeLog` or `factory` is null.
+	/// @throws NullPointerException If `changeLog` or `factory` is `null`.
 	/// @throws IllegalArgumentException If `changeLog` is empty or blank.
 	public LiquibaseUpdater(String changeLog, JdbcConnectionFactory factory) {
 		this.changeLog = notBlank(changeLog, "Change log path must be defined");
 		this.factory = notNull(factory, "JDBC factory must not be null");
 	}
 
-	/// Run liquibase update with `dbunit` and `test` contexts.
-	/// If an error occurred, an instance of [DbUnitException] will be thrown.
+	/// Run liquibase update with `dbunit` and `test` contexts, using a new connection (closed once
+	/// the update is done). If an error occurred, an instance of [DbUnitException] will be thrown.
 	///
 	/// @throws DbUnitException If an error occurred while running update.
 	public void update() {
@@ -94,6 +99,10 @@ public class LiquibaseUpdater {
 		}
 	}
 
+	/// Run liquibase update using given connection.
+	///
+	/// @param connection The SQL connection.
+	/// @throws DbUnitException If an error occurred while running update.
 	private void runLiquibaseUpdate(Connection connection) {
 		final DatabaseConnection db = new JdbcConnection(connection);
 		final String changeLogFullPath = getChangeLogFullPath();
@@ -129,6 +138,13 @@ public class LiquibaseUpdater {
 		}
 	}
 
+	/// Create liquibase instance and run update, with `dbunit` and `test` contexts.
+	///
+	/// @param changeLogFullPath The change log absolute path.
+	/// @param resourceAccessor The liquibase resource accessor.
+	/// @param db The liquibase database connection.
+	/// @return The liquibase instance (that should be closed by the caller).
+	/// @throws LiquibaseException If an error occurred while running update.
 	@SuppressWarnings("deprecation")
 	private Liquibase liquibaseUpdate(String changeLogFullPath, ResourceAccessor resourceAccessor, DatabaseConnection db) throws LiquibaseException {
 		Liquibase liquibase = new Liquibase(changeLogFullPath, resourceAccessor, db);
@@ -136,6 +152,9 @@ public class LiquibaseUpdater {
 		return liquibase;
 	}
 
+	/// Resolve change log absolute path on the file system.
+	///
+	/// @return The change log absolute path.
 	private String getChangeLogFullPath() {
 		ResourceLoader loader = firstNonNull(ResourceLoader.find(changeLog), ResourceLoader.CLASSPATH);
 		Resource resource = loader.load(changeLog);
@@ -143,6 +162,10 @@ public class LiquibaseUpdater {
 		return file.getAbsolutePath();
 	}
 
+	/// Create the liquibase resource accessor: a composite accessor reading from the file system
+	/// first (if supported by the liquibase version), then from the thread context class loader.
+	///
+	/// @return The resource accessor.
 	private static ResourceAccessor createResourceAccessor() {
 		ResourceAccessor fsResourceAccessor = fileSystemResourceAccessor();
 		ResourceAccessor classLoaderResourceAccessor = classLoaderResourceAccessor();
@@ -156,6 +179,11 @@ public class LiquibaseUpdater {
 		);
 	}
 
+	/// Create a liquibase resource accessor reading from the file system root, using the implementation
+	/// available in the liquibase version on the classpath.
+	///
+	/// @return The resource accessor, `null` if no implementation is available.
+	/// @throws LiquibaseUpdaterException If the resource accessor cannot be created.
 	private static ResourceAccessor fileSystemResourceAccessor() {
 		Map<String, FsResourceAccessInstantiator> rawClasses = new LinkedHashMap<>();
 
@@ -191,11 +219,21 @@ public class LiquibaseUpdater {
 		return null;
 	}
 
+	/// Create a liquibase resource accessor reading from the thread context class loader.
+	///
+	/// @return The resource accessor.
 	private static ResourceAccessor classLoaderResourceAccessor() {
 		return new ClassLoaderResourceAccessor(Thread.currentThread().getContextClassLoader());
 	}
 
+	/// Function used to instantiate a file system resource accessor.
 	private interface FsResourceAccessInstantiator {
+
+		/// Instantiate resource accessor.
+		///
+		/// @param rawClass The resource accessor class name.
+		/// @param file The root directory.
+		/// @return The resource accessor.
 		ResourceAccessor instantiate(String rawClass, File file);
 	}
 }

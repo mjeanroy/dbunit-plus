@@ -34,9 +34,15 @@ import java.lang.annotation.Target;
 /// DbUnit liquibase integration: allow test to initialize database with
 /// liquibase and load DbUnit data set next.
 ///
-/// This annotation can be used on:
-///     - Class (i.e test class).
-///     - Package (i.e package where test classes belongs)
+/// This annotation can be used on a class (i.e. test class): change logs are executed
+/// each time the DbUnit runner is created, after SQL scripts defined with [DbUnitInit] (if any).
+/// Depending on the integration, this may happen once per test class (JUnit Jupiter extension)
+/// or before each test (JUnit 4 rule or runner, Spring test execution listener).
+///
+/// Note that change logs are executed with the `dbunit` and `test` liquibase contexts, and must
+/// be available on the file system (i.e. not packaged in a JAR file).
+///
+/// Note that liquibase must be available on the classpath.
 ///
 /// For example:
 ///
@@ -60,7 +66,8 @@ import java.lang.annotation.Target;
 })
 public @interface DbUnitLiquibase {
 
-	/// List of liquibase change logs to run (in order).
+	/// List of liquibase change logs to run (in order), these are typically classpath resources such as
+	/// `"/liquibase/changelogs.xml"`.
 	///
 	/// @return Liquibase change logs.
 	String[] value() default {};

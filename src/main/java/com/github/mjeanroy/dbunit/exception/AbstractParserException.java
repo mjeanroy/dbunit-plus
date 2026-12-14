@@ -25,7 +25,7 @@
 package com.github.mjeanroy.dbunit.exception;
 
 /// Wrap external parsing exception.
-/// This exception should provide a unique way to handle parser exception,
+/// This exception should provide a unique way to handle parser exceptions,
 /// whatever the internal mapper library.
 public abstract class AbstractParserException extends AbstractDbUnitException {
 

@@ -30,7 +30,7 @@ public class ResourceNotValidException extends ResourceException {
 	/// Create exception with error message.
 	///
 	/// @param path The resource path causing exception.
-	/// @param message The path of the resource that cannot be loaded.
+	/// @param message The error message.
 	private ResourceNotValidException(String path, String message) {
 		super(path, message);
 	}

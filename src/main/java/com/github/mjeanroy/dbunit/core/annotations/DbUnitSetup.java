@@ -36,9 +36,14 @@ import java.lang.annotation.Target;
 /// Database operation to execute before test is executed.
 ///
 /// This annotation can be used on:
-/// - Method (i.e test method).
-/// - Class (i.e test class).
-/// - Package (i.e package where test classes belongs)
+/// - Method (i.e. test method).
+/// - Class (i.e. test class).
+///
+/// If both are defined, the method annotation takes precedence.
+/// If this annotation is not defined, the default DbUnit setup operation
+/// ([DbUnitOperation#CLEAN_INSERT]) is used.
+///
+/// Note that the operation is executed only if a dataset is defined for the test (see [DbUnitDataSet]).
 @Retention(RetentionPolicy.RUNTIME)
 @Inherited
 @Documented
@@ -48,8 +53,8 @@ import java.lang.annotation.Target;
 })
 public @interface DbUnitSetup {
 
-	/// Operation to load before test.
+	/// Operation to execute before a test is performed, default is [DbUnitOperation#CLEAN_INSERT].
 	///
-	/// @return Set of operation.
+	/// @return Operation to execute.
 	DbUnitOperation value() default DbUnitOperation.CLEAN_INSERT;
 }

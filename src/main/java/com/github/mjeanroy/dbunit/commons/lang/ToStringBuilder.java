@@ -24,10 +24,12 @@
 
 package com.github.mjeanroy.dbunit.commons.lang;
 
-/// Utility class to implement easily `toString` methods.
+/// Utility class to easily implement `toString` methods.
 ///
-/// This class is part of internal API and should not be used publicly as it may changed
-/// at anytime.
+/// The output looks like: `ClassName{field1: "string", field2: 'c', field3: value}`.
+///
+/// This class is part of the internal API and should not be used publicly as it may change
+/// at any time.
 public final class ToStringBuilder {
 
 	/// The characters used to start object representation.
@@ -39,7 +41,7 @@ public final class ToStringBuilder {
 	/// The double quote character.
 	private static final String DOUBLE_QUOTE = "\"";
 
-	/// The double single character.
+	/// The single quote character.
 	private static final String SINGLE_QUOTE = "'";
 
 	/// The null value that will be output.
@@ -72,7 +74,7 @@ public final class ToStringBuilder {
 	/// The internal string builder.
 	private final StringBuilder pending;
 
-	/// Flag to know if, at least, one field has been serialized in the final output.
+	/// Flag to know if no field has been serialized in the final output yet.
 	private boolean empty;
 
 	/// Create the builder.
@@ -83,7 +85,7 @@ public final class ToStringBuilder {
 		this.empty = true;
 	}
 
-	/// Append new string field.
+	/// Append new string field (the value will be wrapped in double quotes).
 	///
 	/// @param name Field name.
 	/// @param value Field value.
@@ -93,7 +95,7 @@ public final class ToStringBuilder {
 		return appendValue(name, val);
 	}
 
-	/// Append new char field.
+	/// Append new char field (the value will be wrapped in single quotes).
 	///
 	/// @param name Field name.
 	/// @param value Field value.
@@ -102,7 +104,7 @@ public final class ToStringBuilder {
 		return appendValue(name, SINGLE_QUOTE + value + SINGLE_QUOTE);
 	}
 
-	/// Append new object field.
+	/// Append new object field (the value is serialized using its `toString` method).
 	///
 	/// @param name Field name.
 	/// @param object Field value.
@@ -129,6 +131,8 @@ public final class ToStringBuilder {
 	}
 
 	/// Create the final string.
+	///
+	/// This method should be called only once.
 	///
 	/// @return The final string.
 	public String build() {

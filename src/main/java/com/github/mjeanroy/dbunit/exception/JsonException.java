@@ -26,7 +26,7 @@ package com.github.mjeanroy.dbunit.exception;
 
 /// Wrap external JSON parsing exception.
 ///
-/// This exception should provide a unique way to handler JSON exception,
+/// This exception should provide a unique way to handle JSON exceptions,
 /// whatever the internal mapper library.
 public class JsonException extends AbstractParserException {
 

@@ -38,8 +38,17 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/// Annotation that can be used to customize DBUnit configuration
-/// property when the DbUnit connection will be created.
+/// Annotation that can be used to customize DbUnit configuration
+/// properties when the DbUnit connection is created.
+///
+/// This annotation can be used on:
+/// - Class (i.e. test class): the configuration applies to all test methods.
+/// - Method (i.e. test method): the configuration **replaces** the class configuration for this method
+///   (it is not merged with it).
+///
+/// Note that the built-in properties of this annotation (`caseSensitiveTableNames`, `batchSize`, etc.)
+/// are applied first, and then the custom interceptors defined in [#value()] are applied, so custom
+/// interceptors can override built-in properties.
 ///
 /// For example:
 ///
@@ -77,66 +86,75 @@ import java.lang.annotation.Target;
 })
 public @interface DbUnitConfig {
 
-	/// Schema to use with DBUnit Connection.
+	/// Schema to use with DbUnit connection, default is the empty string (i.e. no schema).
 	///
 	/// @return Schema.
 	String schema() default "";
 
-	/// List of foreign key manager that can be used to:
+	/// List of foreign key managers that can be used to:
 	/// - Disable foreign keys before setup/teardown operations.
 	/// - Re-enable foreign keys after setup/teardown operations.
 	///
-	/// @return Array of foreign key managers, each class must have an empty constructor to be initialized.
+	/// @return Array of foreign key managers, each class must have a no-argument constructor to be instantiated.
 	/// @see JdbcForeignKeyManager
 	Class<? extends JdbcForeignKeyManager>[] fkManagers() default {};
 
-	/// The interceptor class that will be instantiated and executed before applying DbUnit dataset.
+	/// The interceptor classes that will be instantiated and executed before applying DbUnit dataset.
 	///
-	/// @return The interceptor class.
+	/// Each class must have a no-argument constructor to be instantiated.
+	///
+	/// @return The interceptor classes.
 	Class<? extends DbUnitConfigInterceptor>[] value() default {};
 
-	/// Enable or disable case sensitive table names, as specified in [DBUnit properties](http://www.dbunit.org/properties.html)
-	/// If enabled, Dbunit handles all table names in a case sensitive way, default is `false`.
+	/// Enable or disable case-sensitive table names, as specified in [DbUnit properties](http://www.dbunit.org/properties.html).
+	/// If enabled, DbUnit handles all table names in a case-sensitive way, default is `false`.
 	///
 	/// @return Feature activation flag.
 	boolean caseSensitiveTableNames() default false;
 
-	/// Enable or disable multiple schemas support, as specified in [DBUnit properties](http://www.dbunit.org/properties.html).
-	/// If enabled, Dbunit access tables with names fully qualified by schema using this format: `"SCHEMA.TABLE"`.
+	/// Enable or disable multiple schemas support, as specified in [DbUnit properties](http://www.dbunit.org/properties.html).
+	/// If enabled, DbUnit accesses tables with names fully qualified by schema using this format: `"SCHEMA.TABLE"`,
+	/// default is `false`.
 	///
 	/// @return Feature activation flag.
 	boolean qualifiedTableNames() default false;
 
-	/// Enable or disable usage of JDBC batched statement by DbUnit, default is `false`,
-	/// as specified in [DBUnit properties](http://www.dbunit.org/properties.html).
+	/// Enable or disable usage of JDBC batched statements by DbUnit, default is `false`,
+	/// as specified in [DbUnit properties](http://www.dbunit.org/properties.html).
 	///
 	/// @return Feature activation flag.
 	boolean batchedStatements() default false;
 
-	/// Enable or disable empty fields in dataset, as specified in [DBUnit properties](http://www.dbunit.org/properties.html).
+	/// Enable or disable empty fields in dataset, as specified in [DbUnit properties](http://www.dbunit.org/properties.html),
+	/// default is `false`.
 	///
 	/// @return Feature activation flag.
 	boolean allowEmptyFields() default false;
 
-	/// Enable or disable the warning message displayed when DbUnit encounter an unsupported data type, as
-	/// specified in [DBUnit properties](http://www.dbunit.org/properties.html).
+	/// Enable or disable the warning message displayed when DbUnit encounters an unsupported data type, as
+	/// specified in [DbUnit properties](http://www.dbunit.org/properties.html), default is `true`.
 	///
 	/// @return Feature activation flag.
 	boolean datatypeWarning() default true;
 
-	/// Integer object giving the statement fetch size for loading data into a result set table, as
-	/// specified in [DBUnit properties](http://www.dbunit.org/properties.html).
+	/// The statement fetch size for loading data into a result set table, as
+	/// specified in [DbUnit properties](http://www.dbunit.org/properties.html), default is `100`.
 	///
 	/// @return The fetch size.
 	int fetchSize() default 100;
 
-	/// Integer object giving the size of batch updates, as
-	/// specified in [DBUnit properties](http://www.dbunit.org/properties.html).
+	/// The size of batch updates, as
+	/// specified in [DbUnit properties](http://www.dbunit.org/properties.html), default is `100`.
 	///
 	/// @return The batch size.
 	int batchSize() default 100;
 
 	/// Used to configure the DataType factory. You can replace the default factory to add support for non-standard database vendor data types.
+	///
+	/// By default, the factory is automatically detected using the connection URL (or the database product
+	/// name), for the following databases: MySQL / MariaDB, PostgreSQL, Oracle, H2, MS SQL Server and HSQLDB.
+	/// If the database cannot be detected, the DbUnit [org.dbunit.dataset.datatype.DefaultDataTypeFactory] is used.
+	///
 	/// The following factories are currently available:
 	/// - [org.dbunit.ext.db2.Db2DataTypeFactory]
 	/// - [org.dbunit.ext.h2.H2DataTypeFactory]
@@ -167,12 +185,13 @@ public @interface DbUnitConfig {
 	Class<? extends IMetadataHandler> metadataHandler() default DefaultMetadataHandler.class;
 
 	/// Implementation of [IDataTypeFactory] that should not be used publicly
-	/// and where all methods will throw [UnsupportedOperationException].
+	/// and where all methods throw [UnsupportedOperationException].
 	///
 	/// This class should only be used through the [#datatypeFactory()] annotation method,
 	/// specifying that the test runner should load the [IDataTypeFactory] implementation
 	/// related to the underlying database.
 	class AutoDetectDataTypeFactory implements IDataTypeFactory {
+		/// Ensure non instantiation.
 		private AutoDetectDataTypeFactory() {
 		}
 

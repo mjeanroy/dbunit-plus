@@ -36,10 +36,13 @@ import java.sql.SQLException;
 
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
-/// This rule provide a fine integration between spring embedded database
-/// and dbunit:
-/// - Ensure that embedded database is started and available before dbUnit load dataSet.
+/// This rule provides a fine integration between spring embedded database
+/// and DbUnit:
+/// - Ensure that embedded database is started and available before DbUnit loads dataSet.
 /// - Shutdown database after test.
+///
+/// Note that when used as a [org.junit.Rule], a new embedded database is created before each test (unless an
+/// embedded database is given to the constructor).
 public class DbUnitEmbeddedDatabaseRule implements TestRule {
 
 	/// The embedded database to use, may be `null` (in this case, it will be initialized during
@@ -47,7 +50,7 @@ public class DbUnitEmbeddedDatabaseRule implements TestRule {
 	private EmbeddedDatabase db;
 
 	/// The embedded database rule, that will be used to get the initialized [EmbeddedDatabase] instance
-	/// or new [Connection].
+	/// or new [Connection] (`null` outside test execution).
 	private EmbeddedDatabaseRule dbRule;
 
 	/// Create rule, embedded database will be initialized with [EmbeddedDatabaseConfiguration] if defined on the test class,
@@ -58,7 +61,10 @@ public class DbUnitEmbeddedDatabaseRule implements TestRule {
 
 	/// Create rule with given [EmbeddedDatabase].
 	///
+	/// Note that the database is shut down after test execution.
+	///
 	/// @param db Embedded database.
+	/// @throws NullPointerException If `db` is `null`.
 	public DbUnitEmbeddedDatabaseRule(EmbeddedDatabase db) {
 		this.db = notNull(db, "Embedded Database must not be null");
 	}
@@ -97,9 +103,12 @@ public class DbUnitEmbeddedDatabaseRule implements TestRule {
 		return dbRule == null ? null : dbRule.getDb();
 	}
 
-	/// Return new database connection,  may return `null` if the database has not been initialized yet.
+	/// Return new database connection, may return `null` if the database has not been initialized yet.
+	///
+	/// The caller is responsible for closing the returned connection.
 	///
 	/// @return New database connection.
+	/// @throws AssertionError If the connection cannot be created.
 	public Connection getConnection() {
 		try {
 			EmbeddedDatabase db = getDb();

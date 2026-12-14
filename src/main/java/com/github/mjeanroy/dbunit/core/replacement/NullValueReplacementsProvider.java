@@ -27,6 +27,7 @@ package com.github.mjeanroy.dbunit.core.replacement;
 /// A [ReplacementsProvider] that will map `"[NULL]"` or `"[null]"` to `null`.
 public class NullValueReplacementsProvider implements ReplacementsProvider {
 
+	/// The replacements (immutable, so shared between all calls).
 	private static final Replacements REPLACEMENTS = Replacements.builder().put("[NULL]").put("[null]").build();
 
 	/// Create provider.

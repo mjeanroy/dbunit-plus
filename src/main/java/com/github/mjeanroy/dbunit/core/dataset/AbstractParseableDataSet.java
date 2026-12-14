@@ -50,23 +50,27 @@ import java.util.stream.Collectors;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
 /// Implementation of [IDataSet] with a parseable (JSON or YAML for example) file as input.
+///
+/// The resource is expected to contain an object where each key is a table name, associated
+/// with the list of its rows (each row being an object mapping column names to their values).
 abstract class AbstractParseableDataSet extends AbstractDataSet {
 
 	/// Class Logger.
 	private static final Logger log = Loggers.getLogger(AbstractParseableDataSet.class);
 
-	/// JSON File.
+	/// Dataset resource.
 	private final Resource resource;
 
-	/// List of tables in `file`.
+	/// List of tables in `resource`.
 	private final List<ITable> tables;
 
-	/// Create JSON DataSet.
+	/// Create dataset: the resource is parsed immediately.
 	///
 	/// @param resource Input resource.
-	/// @param caseSensitiveTableNames Case Insensitivity Flag.
-	/// @param parser JSON Parser (will be used to parser input resource).
-	/// @throws DataSetException If JSON parsing fail.
+	/// @param caseSensitiveTableNames Case sensitivity flag for table names.
+	/// @param parser Dataset parser (will be used to parse input resource).
+	/// @throws DataSetException If parsing fails.
+	/// @throws NullPointerException If `resource` or `parser` is `null`.
 	AbstractParseableDataSet(
 		Resource resource,
 		boolean caseSensitiveTableNames,
@@ -83,10 +87,10 @@ abstract class AbstractParseableDataSet extends AbstractDataSet {
 		this.tables = initialize(resource, parser);
 	}
 
-	/// Create list of [ITable] from JSON resource.
+	/// Create list of [ITable] from given resource.
 	///
-	/// @param resource JSON Resource.
-	/// @param parser JSON Parser.
+	/// @param resource Dataset resource.
+	/// @param parser Dataset parser.
 	/// @return List of [ITable].
 	/// @throws DataSetException If an error occurred during parsing.
 	private List<ITable> initialize(Resource resource, DatasetParser parser) throws DataSetException {
@@ -94,13 +98,13 @@ abstract class AbstractParseableDataSet extends AbstractDataSet {
 		return readTables(tables);
 	}
 
-	/// Parse JSON resource and produce map of table (i.e table names) with their rows (i.e list of
-	/// map with column name associated to the given value).
+	/// Parse resource and produce map of tables (i.e. table names) with their rows (i.e. list of
+	/// maps with column names associated with their values).
 	///
-	/// @param resource JSON Resource.
-	/// @param parser JSON Parser.
-	/// @return List of tables.
-	/// @throws DataSetException If an error occurred during JSON parsing (invalid schema, etc.).
+	/// @param resource Dataset resource.
+	/// @param parser Dataset parser.
+	/// @return Tables, with their rows.
+	/// @throws DataSetException If an error occurred during parsing (invalid schema, etc.).
 	private Map<String, Collection<Map<String, Object>>> parse(Resource resource, DatasetParser parser) throws DataSetException {
 		try {
 			log.debug("Parsing resource: {}", resource);
@@ -112,7 +116,10 @@ abstract class AbstractParseableDataSet extends AbstractDataSet {
 		}
 	}
 
-	/// Read tables and produce instance of [ITable].
+	/// Read tables and produce instances of [ITable].
+	///
+	/// The columns of each table are the union of the columns of all its rows (columns missing
+	/// in a row are set to `null`), with an [DataType#UNKNOWN] data type.
 	///
 	/// @param tables Table associated with their rows.
 	/// @return List of [ITable].
@@ -163,7 +170,7 @@ abstract class AbstractParseableDataSet extends AbstractDataSet {
 		return new DefaultTableIterator(tables.toArray(new ITable[0]), reverse);
 	}
 
-	/// Gets resource.
+	/// Get dataset resource.
 	///
 	/// @return The dataset resource.
 	public Resource getResource() {

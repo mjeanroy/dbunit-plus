@@ -55,6 +55,8 @@ import java.util.ServiceLoader;
 ///
 /// Availability is determined using classpath inspection at runtime.
 ///
+/// Note that SPI lookup is performed on each call, whereas built-in implementations are singletons.
+///
 /// ## Failure Behavior
 ///
 /// If no SPI implementation is found and none of the supported JSON libraries
@@ -70,28 +72,32 @@ import java.util.ServiceLoader;
 /// Implementations are selected dynamically to avoid introducing a mandatory
 /// dependency on a specific JSON library. This enables flexible integration
 /// depending on the application's classpath configuration.
-///
 public final class JsonsFactory {
 
+	/// Class logger.
 	private static final Logger log = Loggers.getLogger(JsonsFactory.class);
 
+	/// Flag to know if Jackson 3 is available on the classpath.
 	private static final boolean JACKSON3_AVAILABLE = ClassUtils.isPresent(
 		"tools.jackson.databind.ObjectMapper"
 	);
 
+	/// Flag to know if Jackson 2 is available on the classpath.
 	private static final boolean JACKSON2_AVAILABLE = ClassUtils.isPresent(
 		"com.fasterxml.jackson.databind.ObjectMapper"
 	);
 
+	/// Flag to know if Gson is available on the classpath.
 	private static final boolean GSON_AVAILABLE = ClassUtils.isPresent(
 		"com.google.gson.Gson"
 	);
 
+	/// Flag to know if Jackson 1 is available on the classpath.
 	private static final boolean JACKSON1_AVAILABLE = ClassUtils.isPresent(
 		"org.codehaus.jackson.map.ObjectMapper"
 	);
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private JsonsFactory() {
 	}
 
@@ -99,7 +105,6 @@ public final class JsonsFactory {
 	///
 	/// The resolution strategy first checks for SPI providers and then
 	/// falls back to classpath auto-detection.
-	///
 	///
 	/// @return the resolved [JsonParser] implementation
 	/// @throws UnsupportedOperationException if no suitable implementation can be found
@@ -118,6 +123,12 @@ public final class JsonsFactory {
 		return lookup(JsonSerializer.class);
 	}
 
+	/// Lookup implementation of given type: SPI providers first, then built-in implementations.
+	///
+	/// @param klazz The type to look for.
+	/// @param <T> The type to look for.
+	/// @return The implementation.
+	/// @throws UnsupportedOperationException If no implementation can be found.
 	private static <T> T lookup(Class<T> klazz) {
 		// Try SPI first.
 		// If some custom implementations are declared and detected, use them.
@@ -139,6 +150,11 @@ public final class JsonsFactory {
 		);
 	}
 
+	/// Detect built-in implementation of given type, using classpath detection.
+	///
+	/// @param klazz The type to look for.
+	/// @param <T> The type to look for.
+	/// @return The implementation, `null` if no supported JSON library is available.
 	@SuppressWarnings("unchecked")
 	private static <T> T detectDefault(Class<T> klazz) {
 		if (JACKSON3_AVAILABLE && klazz.isAssignableFrom(Jackson3Parser.class)) {

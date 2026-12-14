@@ -51,16 +51,20 @@ import java.util.concurrent.Executor;
 
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
-/// Wrapper for [DataSource], that allows to add some logs when a new connection is created.
+/// Wrapper for [Connection], that allows to add some logs when a connection is committed, rolled back or closed.
+///
+/// All other methods simply delegate to the wrapped connection.
 final class ConnectionProxy implements Connection {
 
+	/// Class logger.
 	private static final Logger log = Loggers.getLogger(ConnectionProxy.class);
 
-	/// Returns given `connection` if it is already a proxy, otherwise
-	/// wrap it in a proxy and returns the new proxy instance.
+	/// Return given `connection` if it is already a proxy, otherwise
+	/// wrap it in a proxy and return the new proxy instance.
 	///
 	/// @param connection Connection.
 	/// @return The proxied connection.
+	/// @throws NullPointerException If `connection` is `null`.
 	static ConnectionProxy of(Connection connection) {
 		if (connection instanceof ConnectionProxy) {
 			return (ConnectionProxy) connection;
@@ -69,8 +73,12 @@ final class ConnectionProxy implements Connection {
 		return new ConnectionProxy(connection);
 	}
 
+	/// The wrapped connection.
 	private final Connection connection;
 
+	/// Create proxy.
+	///
+	/// @param connection The wrapped connection.
 	private ConnectionProxy(Connection connection) {
 		this.connection = notNull(connection, "Connection must not be null");
 	}

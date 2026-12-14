@@ -29,10 +29,13 @@ import org.dbunit.database.DatabaseConfig;
 
 import java.util.Objects;
 
-/// An abstract and simple implementation of [DbUnitConfigInterceptor].
+/// An abstract and simple implementation of [DbUnitConfigInterceptor], setting a single
+/// property on the DbUnit [DatabaseConfig].
+///
+/// @param <T> Type of the property value.
 abstract class AbstractDbUnitPropertyInterceptor<T> implements DbUnitConfigInterceptor {
 
-	/// The property name.
+	/// The property name (see [DatabaseConfig] constants).
 	private final String property;
 
 	/// The property value.

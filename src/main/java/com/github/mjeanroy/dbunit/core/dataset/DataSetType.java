@@ -36,8 +36,12 @@ import java.io.File;
 
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
-/// Set of data set implementation supported out of the box.
+/// Set of data set implementations supported out of the box.
+///
+/// Note that types are checked in declaration order, the first matching type is used.
 enum DataSetType {
+
+	/// JSON dataset, matching files with the `.json` extension.
 	JSON {
 		@Override
 		boolean doMatch(Resource resource) {
@@ -50,6 +54,7 @@ enum DataSetType {
 		}
 	},
 
+	/// YAML dataset, matching files with the `.yml` or `.yaml` extension.
 	YAML {
 		@Override
 		boolean doMatch(Resource resource) {
@@ -63,6 +68,7 @@ enum DataSetType {
 		}
 	},
 
+	/// Flat XML dataset (with column sensing enabled), matching files with the `.xml` extension.
 	XML {
 		@Override
 		boolean doMatch(Resource resource) {
@@ -77,6 +83,7 @@ enum DataSetType {
 		}
 	},
 
+	/// Directory dataset, matching directories.
 	DIRECTORY {
 		@Override
 		boolean doMatch(Resource resource) {
@@ -89,6 +96,8 @@ enum DataSetType {
 		}
 	},
 
+	/// CSV dataset, matching files with the `.csv` extension: note that DbUnit CSV datasets are
+	/// read from the parent directory of the file (that must be available on the file system).
 	CSV {
 		@Override
 		boolean doMatch(Resource resource) {
@@ -107,13 +116,15 @@ enum DataSetType {
 	/// Class Logger.
 	private static final Logger log = Loggers.getLogger(DataSetType.class);
 
+	/// Create type.
 	DataSetType() {
 	}
 
-	/// Check if given resource match type.
+	/// Check if given resource matches type.
 	///
 	/// @param resource Resource.
-	/// @return `true` if resource match given type, `false` otherwise.
+	/// @return `true` if resource matches given type, `false` otherwise.
+	/// @throws NullPointerException If `resource` is `null`.
 	public boolean match(Resource resource) {
 		notNull(resource, "File should not be null");
 		return doMatch(resource);
@@ -123,6 +134,8 @@ enum DataSetType {
 	///
 	/// @param resource Resource.
 	/// @return Instance of [org.dbunit.dataset.IDataSet].
+	/// @throws DataSetException If data set cannot be created.
+	/// @throws NullPointerException If `resource` is `null`.
 	public IDataSet create(Resource resource) throws DataSetException {
 		notNull(resource, "File should not be null");
 		try {
@@ -138,15 +151,16 @@ enum DataSetType {
 		}
 	}
 
-	/// Check if given file match data set type.
+	/// Check if given resource matches data set type.
 	///
-	/// @param resource Resource.
-	/// @return `true` if type match given file, `false` otherwise.
+	/// @param resource Resource, never `null`.
+	/// @return `true` if type matches given resource, `false` otherwise.
 	abstract boolean doMatch(Resource resource);
 
-	/// Check if given file match data set type.
+	/// Create data set from given resource.
 	///
-	/// @param resource Resource.
-	/// @return `true` if type match given file, `false` otherwise.
+	/// @param resource Resource, never `null`.
+	/// @return The data set.
+	/// @throws Exception If data set cannot be created.
 	abstract IDataSet doCreate(Resource resource) throws Exception;
 }

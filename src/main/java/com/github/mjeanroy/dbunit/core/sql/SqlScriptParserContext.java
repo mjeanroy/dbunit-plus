@@ -46,7 +46,7 @@ class SqlScriptParserContext {
 	private SqlQueryState state;
 
 	/// Current parsed query (this query is not yet in the list of parsed
-	/// query).
+	/// queries).
 	private StringBuilder query;
 
 	/// Open quote character, used to detect end of varchar value.
@@ -70,12 +70,12 @@ class SqlScriptParserContext {
 		this.state = SqlQueryState.ESCAPE;
 	}
 
-	/// Stop escaping, state is updated to [SqlQueryState#DEFAULT].
+	/// Stop escaping, state is updated back to [SqlQueryState#VARCHAR].
 	void stopEscaping() {
 		this.state = SqlQueryState.VARCHAR;
 	}
 
-	/// Start a block comment, state is updated to [SqlQueryState#DEFAULT].
+	/// Start a block comment, state is updated to [SqlQueryState#BLOCK_COMMENT].
 	void startBlockComment() {
 		this.state = SqlQueryState.BLOCK_COMMENT;
 	}
@@ -86,6 +86,8 @@ class SqlScriptParserContext {
 	}
 
 	/// Start a varchar, state is updated to [SqlQueryState#VARCHAR].
+	///
+	/// @param quote The quote character used to open the varchar (single or double quote).
 	void startVarchar(char quote) {
 		this.openQuote = quote;
 		this.state = SqlQueryState.VARCHAR;
@@ -98,7 +100,7 @@ class SqlScriptParserContext {
 	}
 
 	/// Get value of open quote character.
-	/// This value will be null, except if current state is [SqlQueryState#VARCHAR].
+	/// This value will be `null`, except if current state is [SqlQueryState#VARCHAR] (or [SqlQueryState#ESCAPE]).
 	///
 	/// @return Value of last open quote.
 	Character getOpenQuote() {
@@ -127,7 +129,11 @@ class SqlScriptParserContext {
 	}
 
 	/// Flush current pending query.
-	/// **Important: ** empty (or blank) query will never be added to the list of parsed queries.
+	///
+	/// **Important:** empty (or blank) queries will never be added to the list of parsed queries.
+	///
+	/// @throws SqlParserException If current state is not [SqlQueryState#DEFAULT] (for example, inside an
+	///                            unterminated string or block comment).
 	void flush() {
 		if (state != SqlQueryState.DEFAULT) {
 			throw new SqlParserException("Cannot flush query: " + query);

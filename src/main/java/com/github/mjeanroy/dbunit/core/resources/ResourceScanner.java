@@ -33,11 +33,11 @@ import java.util.Collection;
 /// Scanner that can be used to get the list of sub-resources
 /// of a given [Resource].
 ///
-/// A scanner must always returns a non `null` list and the type of [Resource] is
+/// A scanner must always return a non `null` collection and the type of [Resource] is
 /// implementation dependent (may be a [FileResource], a [ClasspathResource], etc.).
 interface ResourceScanner {
 
-	/// Scan `resource` and returns the list of sub-resources.
+	/// Scan `resource` and return the list of direct sub-resources.
 	///
 	/// @param resource Resource to scan.
 	/// @return List of sub-resources.

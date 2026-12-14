@@ -30,14 +30,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.Reader;
 import java.util.Map;
 
-/// [JsonParser] implementation based on Jackson 2.x
+/// [JsonParser] and [JsonSerializer] implementation based on Jackson 2.x
 /// [ObjectMapper].
 ///
 /// This parser delegates JSON deserialization to a statically configured
 /// [ObjectMapper]. The mapper is configured to enable
 /// [DeserializationFeature#USE_LONG_FOR_INTS], ensuring that
 /// integral numeric values are deserialized as [Long] instead of
-/// [Integer].
+/// [Integer]. Jackson modules available on the classpath (for example, Java time
+/// support) are also automatically registered.
 ///
 /// This behavior guarantees consistent numeric handling across JSON
 /// parser implementations, especially when interoperating with other
@@ -64,6 +65,8 @@ class Jackson2Parser extends AbstractJsonParser implements JsonParser, JsonSeria
 	/// Create a new [Jackson2Parser].
 	///
 	/// Constructor is private to enforce singleton usage.
+	///
+	/// @param objectMapper The [ObjectMapper] to use.
 	private Jackson2Parser(ObjectMapper objectMapper) {
 		this.objectMapper = objectMapper;
 	}
@@ -79,7 +82,9 @@ class Jackson2Parser extends AbstractJsonParser implements JsonParser, JsonSeria
 		return objectMapper.writeValueAsString(object);
 	}
 
+	/// Lazy holder of the singleton instance (initialized on first access).
 	private static final class Holder {
+		/// The singleton instance.
 		private static final Jackson2Parser INSTANCE = new Jackson2Parser(
 			new ObjectMapper()
 				.enable(DeserializationFeature.USE_LONG_FOR_INTS)

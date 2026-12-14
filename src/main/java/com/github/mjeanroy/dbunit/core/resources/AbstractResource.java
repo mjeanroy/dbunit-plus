@@ -28,11 +28,11 @@ import java.util.Collection;
 
 /// Abstract implementation of [Resource].
 ///
-/// The method [#listResources()] is already implemented and just delegate to
+/// The method [#listResources()] is already implemented and just delegates to
 /// the [#scanner].
 abstract class AbstractResource implements Resource {
 
-	/// The scanner used to list of sub-resources.
+	/// The scanner used to list sub-resources.
 	/// This scanner is used in [#listResources()] method.
 	private final ResourceScanner scanner;
 

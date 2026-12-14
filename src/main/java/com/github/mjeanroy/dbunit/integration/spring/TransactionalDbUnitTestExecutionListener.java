@@ -33,8 +33,10 @@ import static java.util.Arrays.asList;
 
 /// Provide integration between spring [TransactionalTestExecutionListener] and
 /// custom [DbUnitTestExecutionListener]:
-/// 1. [TransactionalTestExecutionListener] will be executed first.
-/// 2. [DbUnitTestExecutionListener] will be executed last.
+/// 1. [TransactionalTestExecutionListener] will be executed first (and last for "after" callbacks).
+/// 2. [DbUnitTestExecutionListener] will be executed last (and first for "after" callbacks).
+///
+/// This means that the dataset is loaded inside the test transaction (and so is rolled back with it).
 public class TransactionalDbUnitTestExecutionListener extends CompositeTestExecutionListener {
 
 	/// Create listeners with defaults [TestExecutionListener] list.
@@ -42,6 +44,9 @@ public class TransactionalDbUnitTestExecutionListener extends CompositeTestExecu
 		super(listeners());
 	}
 
+	/// Create the list of listeners.
+	///
+	/// @return The listeners.
 	private static List<TestExecutionListener> listeners() {
 		TestExecutionListener transactionalTestExecutionListener = new TransactionalTestExecutionListener();
 		TestExecutionListener dbUnitTestExecutionListener = new DbUnitTestExecutionListener();

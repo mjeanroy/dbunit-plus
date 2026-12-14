@@ -26,7 +26,8 @@ package com.github.mjeanroy.dbunit.core.sql;
 
 import com.github.mjeanroy.dbunit.commons.io.ReaderVisitor;
 
-/// Visit line from SQL scripts.
+/// Visit lines from SQL scripts: each character is handled by the current parsing state, and line
+/// breaks are replaced with a single space.
 class SqlLineVisitor implements ReaderVisitor {
 
 	/// Parser Context.

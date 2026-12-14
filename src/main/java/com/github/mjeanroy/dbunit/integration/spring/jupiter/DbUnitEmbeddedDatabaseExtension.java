@@ -45,11 +45,14 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 /// A simple and easy-to-use integration between DbUnit and spring [EmbeddedDatabase].
 ///
 /// This extension will:
-/// - Start and shutdown an [EmbeddedDatabase] before all/after all tests (see [EmbeddedDatabaseExtension]).
-/// - Manager DbUnit dataset (see [DbUnitExtension]).
+/// - Start and shutdown an [EmbeddedDatabase] before all/after all tests, or before each/after each test, depending
+///   on how the extension is registered (see [EmbeddedDatabaseExtension]).
+/// - Manage DbUnit dataset (see [DbUnitExtension]).
 ///
-/// Note that this extension will use [EmbeddedDatabaseExtension] and [DbUnitExtension] internally, so there is not
-/// need to use also these extensions here.
+/// Note that this extension will use [EmbeddedDatabaseExtension] and [DbUnitExtension] internally, so there is no
+/// need to also register these extensions.
+///
+/// This extension supports injection of [EmbeddedDatabase] and [java.sql.Connection] parameters in test methods.
 ///
 /// This extension can be used using [ExtendWith] or [RegisterExtension].
 ///
@@ -61,7 +64,7 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 ///   @DbUnitTearDown(DbUnitOperation.TRUNCATE_TABLE)
 ///   class MyDaoTest {
 ///     @RegisterExtension
-///     static EmbeddedDatabaseExtension extension = new EmbeddedDatabaseExtension(
+///     static DbUnitEmbeddedDatabaseExtension extension = new DbUnitEmbeddedDatabaseExtension(
 ///       new EmbeddedDatabaseBuilder()
 ///         .generateUniqueName(true)
 ///         .addScript("classpath:/sql/init.sql")
@@ -80,6 +83,7 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 /// during tests:
 ///
 /// ```
+///   @ExtendWith(DbUnitEmbeddedDatabaseExtension.class)
 ///   @EmbeddedDatabaseConfiguration(generateUniqueName = true, scripts = "classpath:/sql/init.sql")
 ///   @DbUnitDataSet("/dataset")
 ///   @DbUnitSetup(DbUnitOperation.CLEAN_INSERT)
@@ -166,9 +170,9 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 			dbUnitExtension.resolveParameter(parameterContext, extensionContext);
 	}
 
-	/// Setup both delegated extension and store them in the internal store for later use.
+	/// Setup both delegated extensions and store them in the internal store for later use.
 	///
-	/// The `beforeAll` parameter is used to know which setup method should be executed (`"beforeAll"` or `beforeEach`).
+	/// The `beforeAll` parameter is used to know which setup method should be executed (`beforeAll` or `beforeEach`).
 	///
 	/// @param context The test extension context.
 	/// @param beforeAll The method execution flag.
@@ -178,8 +182,9 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 		runSetupDbUnitExtension(context, store, beforeAll, dbExtension);
 	}
 
-	/// Extract previously initialized delegated extension from internal store and run tear-down operations.
-	/// The `afterAll` parameter is used to know which setup method should be executed (`"beforeAll"` or `beforeEach`).
+	/// Extract previously initialized delegated extensions from internal store and run tear-down operations.
+	///
+	/// The `afterAll` parameter is used to know which tear-down method should be executed (`afterAll` or `afterEach`).
 	///
 	/// @param context The test extension context.
 	/// @param afterAll The method execution flag.
@@ -199,7 +204,7 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 	}
 
 	/// Get [EmbeddedDatabaseExtension], or initialize if it does not exist in the store yet, and run
-	/// the setup initialization (i.e `beforeAll` or `beforeEach` methods).
+	/// the setup initialization (i.e. `beforeAll` or `beforeEach` methods).
 	///
 	/// @param context The test extension context.
 	/// @param store The internal store.
@@ -219,11 +224,12 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 	}
 
 	/// Get [DbUnitExtension], or initialize if it does not exist in the store yet, and run
-	/// the setup initialization (i.e `beforeAll` or `beforeEach` methods).
+	/// the setup initialization (i.e. `beforeAll` or `beforeEach` methods).
 	///
 	/// @param context The test extension context.
 	/// @param store The internal store.
 	/// @param beforeAll The initialization method to run (`true` for `beforeAll`, `false` otherwise).
+	/// @param dbExtension The previously initialized [EmbeddedDatabaseExtension].
 	private void runSetupDbUnitExtension(ExtensionContext context, Store store, boolean beforeAll, EmbeddedDatabaseExtension dbExtension) {
 		final DbUnitExtension dbUnitExtension = getOrInitializeDbUnitExtension(context, store, dbExtension);
 
@@ -248,7 +254,9 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 	/// Get previously initialized [DbUnitExtension] from store, or initialize it if it does
 	/// not exist yet.
 	///
+	/// @param context The test extension context.
 	/// @param store The internal store.
+	/// @param dbExtension The previously initialized [EmbeddedDatabaseExtension].
 	/// @return The initialized extension.
 	private DbUnitExtension getOrInitializeDbUnitExtension(ExtensionContext context, Store store, EmbeddedDatabaseExtension dbExtension) {
 		final DbUnitExtension currentDbUnitExtension = getDbUnitExtension(store);
@@ -294,7 +302,7 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 		return store.get(EMBEDDED_DATABASE_EXTENSION_KEY, EmbeddedDatabaseExtension.class);
 	}
 
-	/// Store [EmbeddedDatabaseExtension] in the the internal store.
+	/// Store [EmbeddedDatabaseExtension] in the internal store.
 	///
 	/// @param store The internal store.
 	/// @param dbExtension The [EmbeddedDatabaseExtension] instance to store.
@@ -311,7 +319,7 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 		return store.get(DB_UNIT_EXTENSION_KEY, DbUnitExtension.class);
 	}
 
-	/// Store [EmbeddedDatabaseExtension] in the internal store.
+	/// Store [DbUnitExtension] in the internal store.
 	///
 	/// @param store The internal store.
 	/// @param dbUnitExtension The [DbUnitExtension] instance to store.

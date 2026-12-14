@@ -36,14 +36,20 @@ import org.dbunit.dataset.IDataSet;
 /// datasets programmatically (for example, by reading from a file, building
 /// an in-memory dataset, or querying another source).
 ///
+/// Providers can be registered:
+/// - Explicitly, using [com.github.mjeanroy.dbunit.core.annotations.DbUnitDataSet#providers()].
+/// - Globally, using the standard Java [java.util.ServiceLoader] mechanism (i.e. declared in
+///   `META-INF/services/com.github.mjeanroy.dbunit.core.dataset.DataSetProvider`).
+///
 /// **Implementation notes:**
 /// - Each implementation **must declare a public no-argument constructor**.
 /// - Implementations may construct the dataset lazily or eagerly, depending on performance or memory needs.
+/// - [DataSetBuilder] can be used to easily build datasets in Java code.
 ///
 /// Typical usage:
 ///
 /// ```
-/// public class MyDataSetProvider implements DataSetProvider{
+/// public class MyDataSetProvider implements DataSetProvider {
 ///   @Override
 ///   public IDataSet get() throws Exception {
 ///     // Build and return an IDataSet instance
@@ -58,8 +64,7 @@ public interface DataSetProvider {
 	/// construct and return a new or cached `IDataSet`, depending on
 	/// the needs of the implementation.
 	///
-	///
-	/// @return a fully constructed [IDataSet] instance.
+	/// @return a fully constructed [IDataSet] instance (a `null` value is ignored, and a warning is logged).
 	/// @throws Exception if an error occurs while creating or loading the dataset.
 	IDataSet get() throws Exception;
 }

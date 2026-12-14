@@ -27,13 +27,14 @@ package com.github.mjeanroy.dbunit.core.sql;
 /// State of parsing: will handle next character parsing.
 /// For instance:
 /// - If current state is [#BLOCK_COMMENT], then next characters will be ignored until comment is stopped.
-/// - If current state is [#VARCHAR], then next characters will be added (no matter if string contains pattern for line
-///   comment comment) until varchar is stopped.
+/// - If current state is [#VARCHAR], then next characters will be added (even if string contains pattern for line
+///   or block comments) until varchar is stopped.
 /// - Etc.
 enum SqlQueryState {
 
 	/// Handle varchar SQL section: append character and stop varchar section
-	/// if closed quote is detected.
+	/// if closing quote is detected (backslash and doubled single quotes are used to escape
+	/// the next character).
 	VARCHAR {
 		@Override
 		int handleToken(String line, int position, SqlScriptParserContext ctx, SqlScriptParserConfiguration configuration) {
@@ -42,10 +43,10 @@ enum SqlQueryState {
 			// Append character.
 			ctx.append(character);
 
-			// Should we need to escape next character ?
-			// Two way:
+			// Do we need to escape next character?
+			// Two ways:
 			// - 1: just a backslash, next character is an escaped one.
-			// - 2: a doubly single quote.
+			// - 2: a doubled single quote.
 			if (character == '\\' || line.startsWith("''", position)) {
 				ctx.startEscaping();
 			}
@@ -89,10 +90,9 @@ enum SqlQueryState {
 	/// Handle next character:
 	/// 1. If it is the beginning of a line comment, end of the line is ignored.
 	/// 2. If it is the beginning of a block comment, ignore character and start new block section.
-	/// 3. If it is the escaped character, append it and start new escape section.
-	/// 4. If it is the beginning of a varchar (single or double quote), append it and start new varchar section.
-	/// 5. If it is the SQL delimiter, append it and flush current query.
-	/// 6. Otherwise, append character and go to the next one.
+	/// 3. If it is the beginning of a varchar (single or double quote), append it and start new varchar section.
+	/// 4. If it is the SQL delimiter, append it and flush current query.
+	/// 5. Otherwise, append character and go to the next one.
 	DEFAULT {
 		@Override
 		int handleToken(String line, int position, SqlScriptParserContext ctx, SqlScriptParserConfiguration configuration) {
@@ -123,5 +123,14 @@ enum SqlQueryState {
 		}
 	};
 
+	/// Handle character at given position.
+	///
+	/// Note that block comment patterns are expected to be two characters long.
+	///
+	/// @param line The current line.
+	/// @param position The position of the character to handle.
+	/// @param ctx The parser context.
+	/// @param configuration The parser configuration.
+	/// @return The position of the last handled character (parsing will continue at the next position).
 	abstract int handleToken(String line, int position, SqlScriptParserContext ctx, SqlScriptParserConfiguration configuration);
 }

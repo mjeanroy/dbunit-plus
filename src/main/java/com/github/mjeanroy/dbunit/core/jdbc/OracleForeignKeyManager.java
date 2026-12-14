@@ -37,11 +37,17 @@ import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
 import static java.util.Collections.singletonList;
 
 /// Implementation of [JdbcForeignKeyManager] for Oracle DBMS.
+///
+/// Foreign keys are not dropped: enabled foreign keys owned by the current user (i.e. listed in `USER_CONSTRAINTS`)
+/// are disabled, then re-enabled.
 public final class OracleForeignKeyManager extends AbstractJdbcDropCreateForeignKeyManager<OracleForeignKeyManager.ForeignKey> {
 
+	/// Name of the column containing the constraint name.
 	private static final String C_CONSTRAINT_NAME = "CONSTRAINT_NAME";
+	/// Name of the column containing the table name.
 	private static final String C_TABLE_NAME = "TABLE_NAME";
 
+	/// Function used to map introspection query results.
 	private static final ForeignKeyMapFunction mapFunction = new ForeignKeyMapFunction();
 
 	/// Create FK Manager.
@@ -90,10 +96,19 @@ public final class OracleForeignKeyManager extends AbstractJdbcDropCreateForeign
 		);
 	}
 
+	/// Introspected foreign key.
 	static final class ForeignKey {
+		/// The constraint name.
 		private final String constraintName;
+		/// The table name.
 		private final String tableName;
 
+		/// Create foreign key.
+		///
+		/// @param constraintName The constraint name.
+		/// @param tableName The table name.
+		/// @throws NullPointerException If one parameter is `null`.
+		/// @throws IllegalArgumentException If one parameter is empty.
 		private ForeignKey(
 			String constraintName,
 			String tableName
@@ -130,6 +145,7 @@ public final class OracleForeignKeyManager extends AbstractJdbcDropCreateForeign
 		}
 	}
 
+	/// Function mapping introspection query results to [ForeignKey].
 	private static final class ForeignKeyMapFunction implements ResultSetMapFunction<ForeignKey> {
 
 		@Override

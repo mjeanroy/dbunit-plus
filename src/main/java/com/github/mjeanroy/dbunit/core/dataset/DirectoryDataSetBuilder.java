@@ -37,7 +37,7 @@ public class DirectoryDataSetBuilder {
 	/// Class Logger.
 	private static final Logger log = Loggers.getLogger(DirectoryDataSetBuilder.class);
 
-	/// Default Comparator.
+	/// Default comparator, sorting resources by path.
 	private static final ResourceComparator COMPARATOR = new ResourceComparator();
 
 	/// Directory resource.
@@ -46,7 +46,7 @@ public class DirectoryDataSetBuilder {
 	/// File comparator.
 	private Comparator<Resource> comparator;
 
-	/// Check if table names is case insensitive (default is `false`.
+	/// Check if table names are case-sensitive (default is `false`).
 	private boolean caseSensitiveTableNames;
 
 	/// Create builder.
@@ -54,7 +54,7 @@ public class DirectoryDataSetBuilder {
 		this(null);
 	}
 
-	/// Create build with directory.
+	/// Create builder with directory.
 	///
 	/// @param resource Directory.
 	public DirectoryDataSetBuilder(Resource resource) {
@@ -64,7 +64,7 @@ public class DirectoryDataSetBuilder {
 		this.comparator = COMPARATOR;
 	}
 
-	/// Override directory path.
+	/// Override directory.
 	///
 	/// @param resource New directory.
 	/// @return Builder.
@@ -74,7 +74,8 @@ public class DirectoryDataSetBuilder {
 		return this;
 	}
 
-	/// Override default comparator.
+	/// Override default comparator, used to define the order in which files are loaded
+	/// (default is to sort files by path).
 	///
 	/// @param comparator New comparator.
 	/// @return Builder.
@@ -84,7 +85,7 @@ public class DirectoryDataSetBuilder {
 		return this;
 	}
 
-	/// Override case insensitive parameter.
+	/// Override case sensitivity flag for table names (default is `false`).
 	///
 	/// @param caseSensitiveTableNames New value.
 	/// @return Builder.
@@ -106,6 +107,7 @@ public class DirectoryDataSetBuilder {
 		return new DirectoryDataSet(resource, caseSensitiveTableNames, comparator);
 	}
 
+	/// Comparator sorting resources by path, in natural (alphabetical) order.
 	private static class ResourceComparator implements Comparator<Resource> {
 		@Override
 		public int compare(Resource f1, Resource f2) {

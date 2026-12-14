@@ -24,20 +24,23 @@
 
 package com.github.mjeanroy.dbunit.commons.lang;
 
-/// Static Exception Utilities.
+/// Static exception utilities, should only be used internally.
 public final class Exceptions {
 
-	// Ensure non instantiation
+	/// Ensure non instantiation.
 	private Exceptions() {
 	}
 
-	/// Coerce an unchecked Throwable to a [RuntimeException]
+	/// Coerce a [Throwable] to a [RuntimeException].
 	///
-	/// If the Throwable is an [Error], throw it; if it is a
-	/// [RuntimeException] return it, otherwise throw [IllegalStateException].
+	/// - If the throwable is a [RuntimeException], it is returned (so that the caller can throw it).
+	/// - If the throwable is an [Error], it is thrown.
+	/// - Otherwise (i.e. a checked exception), an [IllegalStateException] wrapping it is thrown.
 	///
-	/// @param t THe original exception.
-	/// @return The wrapped exception.
+	/// @param t The original exception.
+	/// @return The original exception, if it is a [RuntimeException].
+	/// @throws Error If `t` is an [Error].
+	/// @throws IllegalStateException If `t` is a checked exception.
 	public static RuntimeException launderThrowable(Throwable t) {
 		if (t instanceof RuntimeException) {
 			return (RuntimeException) t;

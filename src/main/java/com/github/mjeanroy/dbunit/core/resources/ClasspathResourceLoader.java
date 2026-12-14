@@ -31,10 +31,13 @@ import java.net.URL;
 import static com.github.mjeanroy.dbunit.core.resources.Resources.toFile;
 
 /// Load [Resource] from the classpath.
+///
+/// This is the default loader used when a path does not have any prefix. Note that paths are
+/// resolved using [Class#getResource(String)]: paths should be absolute (i.e. start with `/`).
 class ClasspathResourceLoader extends AbstractResourceLoaderStrategy {
 
 	/// Each resource must match this prefix, for example:
-	/// - `classpath:/foo.txt` match
+	/// - `classpath:/foo.txt` matches
 	/// - `classpath/foo.txt` does not match
 	/// - `foo.txt` does not match
 	private static final String PREFIX = "classpath:";

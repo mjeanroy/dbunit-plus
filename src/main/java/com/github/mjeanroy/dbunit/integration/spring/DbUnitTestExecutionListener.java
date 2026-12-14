@@ -35,12 +35,15 @@ import org.springframework.test.context.support.AbstractTestExecutionListener;
 import javax.sql.DataSource;
 
 /// Spring test execution listener running DbUnit data set before and after test methods:
-/// 1. Get [DataSource] bean from [ApplicationContext].
+/// 1. Get [DataSource] bean from [ApplicationContext] (when the test instance is prepared).
 /// 2. Load data set, retrieved using [com.github.mjeanroy.dbunit.core.annotations.DbUnitDataSet] annotation.
 /// 3. Run setup operation before test method execution.
-/// 4. Run tear down operation after test method method execution..
+/// 4. Run tear down operation after test method execution.
+///
+/// Note that the application context must contain exactly one [DataSource] bean.
 public class DbUnitTestExecutionListener extends AbstractTestExecutionListener {
 
+	/// Name of the test context attribute where the [DbUnitRunner] is stored.
 	private static final String DBUNIT_RUNNER = "DBUNIT_RUNNER";
 
 	/// Create listener.
@@ -77,6 +80,11 @@ public class DbUnitTestExecutionListener extends AbstractTestExecutionListener {
 		runner.afterTest(ctx.getTestMethod());
 	}
 
+	/// Get the [DbUnitRunner] stored in the test context.
+	///
+	/// @param ctx The test context.
+	/// @return The runner.
+	/// @throws DbUnitException If the runner cannot be found in the test context.
 	private static DbUnitRunner getRunner(TestContext ctx) {
 		DbUnitRunner runner = (DbUnitRunner) ctx.getAttribute(DBUNIT_RUNNER);
 		if (runner == null) {

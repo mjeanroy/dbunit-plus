@@ -31,14 +31,15 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.Reader;
 import java.util.Map;
 
-/// [JsonParser] implementation based on Jackson 3.x
+/// [JsonParser] and [JsonSerializer] implementation based on Jackson 3.x
 /// [ObjectMapper].
 ///
 /// This parser delegates JSON deserialization to a statically configured
 /// [ObjectMapper]. The mapper is configured to enable
 /// [DeserializationFeature#USE_LONG_FOR_INTS], ensuring that
 /// integral numeric values are deserialized as [Long] instead of
-/// [Integer].
+/// [Integer]. Jackson modules available on the classpath (for example, Java time
+/// support) are also automatically registered.
 ///
 /// This behavior guarantees consistent numeric handling across JSON
 /// parser implementations, especially when interoperating with other
@@ -56,9 +57,9 @@ class Jackson3Parser extends AbstractJsonParser implements JsonParser, JsonSeria
 		return Holder.INSTANCE;
 	}
 
-	/// [com.fasterxml.jackson.databind.ObjectMapper] instance used to deserialize JSON content.
+	/// [ObjectMapper] instance used to deserialize JSON content.
 	///
-	/// Configured to enable [com.fasterxml.jackson.databind.DeserializationFeature#USE_LONG_FOR_INTS]
+	/// Configured to enable [DeserializationFeature#USE_LONG_FOR_INTS]
 	/// so that integral values are mapped to [Long].
 	private final ObjectMapper objectMapper;
 
@@ -82,7 +83,9 @@ class Jackson3Parser extends AbstractJsonParser implements JsonParser, JsonSeria
 		return objectMapper.writeValueAsString(object);
 	}
 
+	/// Lazy holder of the singleton instance (initialized on first access).
 	private static final class Holder {
+		/// The singleton instance.
 		private static final Jackson3Parser INSTANCE = new Jackson3Parser(
 			JsonMapper.builder()
 				.enable(DeserializationFeature.USE_LONG_FOR_INTS)

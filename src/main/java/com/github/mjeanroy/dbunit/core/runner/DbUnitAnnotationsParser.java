@@ -75,16 +75,19 @@ import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
 import static java.util.Collections.unmodifiableMap;
 
-/// DbUnit+ parsers.
+/// Static utilities used to parse DbUnit+ annotations.
 final class DbUnitAnnotationsParser {
 
+	/// Prefix of placeholders that can be used in [DbUnitConnection] values.
 	private static final String SUBSTITUTION_PREFIX = "${";
+
+	/// Suffix of placeholders that can be used in [DbUnitConnection] values.
 	private static final String SUBSTITUTION_SUFFIX = "}";
 
 	/// Class Logger.
 	private static final Logger log = Loggers.getLogger(DbUnitAnnotationsParser.class);
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private DbUnitAnnotationsParser() {
 	}
 
@@ -92,20 +95,20 @@ final class DbUnitAnnotationsParser {
 	/// configuration supplied by a [com.github.mjeanroy.dbunit.core.annotations.DbUnitDataSet]
 	/// annotation.
 	///
-	/// This method inspects both sources defined in the annotation:
-	/// - **Providers** – classes implementing  [com.github.mjeanroy.dbunit.core.dataset.DataSetProvider] that construct datasets programmatically.
+	/// This method inspects all sources defined in the annotation:
+	/// - **Service loader providers** – [com.github.mjeanroy.dbunit.core.dataset.DataSetProvider] implementations discovered using the [java.util.ServiceLoader] (if enabled).
+	/// - **Providers** – classes implementing [com.github.mjeanroy.dbunit.core.dataset.DataSetProvider] that construct datasets programmatically.
 	/// - **Paths** – string paths to static dataset files (for example, XML files on the classpath).
 	///
 	/// The resulting dataset is determined as follows:
-	/// 1. If neither providers nor paths are specified, `null` is returned.
-	/// 2. If only one source is present, the dataset from that source is returned.
-	/// 3. If both sources are present, their datasets are merged into a single
-	///    composite dataset using `DataSetFactory.createDataSet` in the
-	///    order of provider data first, followed by path data.
+	/// 1. If no source produces a dataset, `null` is returned.
+	/// 2. If only one source produces a dataset, this dataset is returned.
+	/// 3. Otherwise, datasets are merged into a single composite dataset, in this order:
+	///    service loader providers, providers, and finally paths.
 	///
-	/// @param annotation The `@DbUnitDataSet` annotation whose configuration supplies the dataset sources.
-	/// @return a fully constructed [org.dbunit.dataset.IDataSet], or `null` if no providers or paths are defined.
-	/// @throws DbUnitException any provider throws an exception or if merging/reading a dataset fails.
+	/// @param annotation The `@DbUnitDataSet` annotation whose configuration supplies the dataset sources, may be `null`.
+	/// @return a fully constructed [org.dbunit.dataset.IDataSet], or `null` if no dataset is defined.
+	/// @throws DbUnitException If any provider throws an exception or if merging/reading a dataset fails.
 	static IDataSet readDataSet(DbUnitDataSet annotation) {
 		if (annotation == null) {
 			return null;
@@ -293,13 +296,16 @@ final class DbUnitAnnotationsParser {
 		}
 	}
 
-	/// Read dbUnit list of dataSet from annotations, and merge it with parent dataset if:
+	/// Read DbUnit datasets from annotations, and merge them with parent dataset if:
 	/// - The input annotations should inherit from given parent dataset.
 	/// - The parent dataset is not `null`.
 	///
-	/// @param annotations The configured annotations.
-	/// @param parentDataSet The parent dataset.
-	/// @return Parsed dataSet.
+	/// Annotations are read in order, until an annotation that does not inherit (i.e. with
+	/// [DbUnitDataSet#inherit()] set to `false`) is found.
+	///
+	/// @param annotations The configured annotations (closest first).
+	/// @param parentDataSet The parent dataset, may be `null`.
+	/// @return Parsed dataSet (the parent dataset if annotations do not define any dataset).
 	/// @throws DbUnitException If dataSet parsing failed.
 	static IDataSet readDataSet(List<DbUnitDataSet> annotations, IDataSet parentDataSet) {
 		final List<IDataSet> dataSets = new ArrayList<>(annotations.size());
@@ -336,8 +342,8 @@ final class DbUnitAnnotationsParser {
 
 	/// Read and parse SQL initialization scripts configured (with [DbUnitInit] annotation).
 	///
-	/// @param annotation The configured annotation.
-	/// @return The list of SQL Scripts.
+	/// @param annotation The configured annotation, may be `null`.
+	/// @return The list of SQL Scripts (empty if `annotation` is `null`).
 	static List<SqlScript> extractSqlScript(DbUnitInit annotation) {
 		if (annotation == null) {
 			return emptyList();
@@ -354,8 +360,8 @@ final class DbUnitAnnotationsParser {
 
 	/// Extract liquibase changelogs to execute when runner is initialized.
 	///
-	/// @param annotation The configured class.
-	/// @return The list of liquibase changelogs.
+	/// @param annotation The configured annotation, may be `null`.
+	/// @return The list of liquibase changelogs (empty if `annotation` is `null`).
 	static List<LiquibaseChangeLog> extractLiquibaseChangeLogs(DbUnitLiquibase annotation) {
 		if (annotation == null) {
 			return emptyList();
@@ -368,8 +374,10 @@ final class DbUnitAnnotationsParser {
 
 	/// Extract [JdbcConnectionFactory] configuration from [DbUnitConnection].
 	///
-	/// @param annotation The annotation.
-	/// @return The JDBC Connection Factory.
+	/// Placeholders (i.e. `${name}`) in annotation values are replaced with system properties or environment variables.
+	///
+	/// @param annotation The annotation, may be `null`.
+	/// @return The JDBC Connection Factory, `null` if `annotation` is `null`.
 	static JdbcConnectionFactory extractJdbcConnectionFactory(DbUnitConnection annotation) {
 		if (annotation == null) {
 			return null;
@@ -390,7 +398,7 @@ final class DbUnitAnnotationsParser {
 	/// Evaluate given input against given environment: if the string contains a "substituted string",
 	/// it will be replaced with value provided in given environment.
 	///
-	/// Note: a substituted string, is a string surrounded by [#SUBSTITUTION_PREFIX] and [#SUBSTITUTION_SUFFIX].
+	/// Note: a substituted string is a string surrounded by [#SUBSTITUTION_PREFIX] and [#SUBSTITUTION_SUFFIX].
 	///
 	/// @param value Value to evaluate.
 	/// @param env Environment.
@@ -400,7 +408,7 @@ final class DbUnitAnnotationsParser {
 	}
 
 	/// Build environment, based on environment variables and system properties.
-	/// Note that system properties takes precedence over environment variables.
+	/// Note that system properties take precedence over environment variables.
 	///
 	/// @return Environment.
 	private static Map<String, String> buildEnv() {
@@ -415,8 +423,12 @@ final class DbUnitAnnotationsParser {
 
 	/// Extract replacements from given providers configuration.
 	///
-	/// @param annotations The replacements configuration.
+	/// Annotations are read in order, until an annotation that does not inherit (i.e. with
+	/// [DbUnitReplacements#inherit()] set to `false`) is found.
+	///
+	/// @param annotations The replacements configuration (closest first).
 	/// @return The list of replacements, may be empty.
+	/// @throws com.github.mjeanroy.dbunit.exception.ClassInstantiationException If a provider cannot be instantiated.
 	static List<Replacements> extractReplacements(List<DbUnitReplacements> annotations) {
 		if (annotations.isEmpty()) {
 			return emptyList();
@@ -441,11 +453,14 @@ final class DbUnitAnnotationsParser {
 		return replacements;
 	}
 
-	/// Read DbUnit configuration interceptors, returns empty list if no configuration is set (never `null`).
+	/// Read DbUnit configuration from given annotation.
 	///
-	/// @param annotation The configured annotation.
-	/// @return The list of interceptors.
-	/// @throws DbUnitException If instantiating the interceptor failed.
+	/// If `annotation` is `null`, the default configuration is returned (i.e. with datatype factory
+	/// auto-detection only).
+	///
+	/// @param annotation The configured annotation, may be `null`.
+	/// @return The configuration (never `null`).
+	/// @throws com.github.mjeanroy.dbunit.exception.ClassInstantiationException If instantiating an interceptor or a foreign key manager failed.
 	static Config readConfig(DbUnitConfig annotation) {
 		if (annotation == null) {
 			return new Config(defaultInterceptors());
@@ -493,6 +508,9 @@ final class DbUnitAnnotationsParser {
 		return new Config(schema, interceptors, fkManagers);
 	}
 
+	/// Get default interceptors, used when no configuration is defined.
+	///
+	/// @return Default interceptors.
 	private static List<DbUnitConfigInterceptor> defaultInterceptors() {
 		return singletonList(
 			new DbUnitDatatypeFactoryInterceptor(DbUnitConfig.AutoDetectDataTypeFactory.class)

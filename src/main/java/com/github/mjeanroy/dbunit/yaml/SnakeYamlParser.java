@@ -36,10 +36,9 @@ import java.util.Map;
 /// The YAML content is parsed into a `Map<String, Object>`
 /// representing the root YAML mapping.
 ///
-///
-/// This implementation is thread-safe provided that the underlying
-/// [Yaml] instance is not reconfigured at runtime. A singleton
-/// instance is exposed via [#getInstance()].
+/// A singleton instance is exposed via [#getInstance()]. Note that SnakeYAML [Yaml]
+/// instances are not documented as thread-safe, so this parser should not be used
+/// concurrently from several threads.
 class SnakeYamlParser extends AbstractYamlParser implements YamlParser {
 
 	/// Return the singleton instance of this parser.
@@ -55,6 +54,8 @@ class SnakeYamlParser extends AbstractYamlParser implements YamlParser {
 	/// Create a new [SnakeYamlParser].
 	///
 	/// Constructor is private to enforce singleton usage.
+	///
+	/// @param yaml The [Yaml] instance to use.
 	private SnakeYamlParser(Yaml yaml) {
 		this.yaml = yaml;
 	}
@@ -64,7 +65,9 @@ class SnakeYamlParser extends AbstractYamlParser implements YamlParser {
 		return yaml.load(reader);
 	}
 
+	/// Lazy holder of the singleton instance (initialized on first access).
 	private static final class Holder {
+		/// The singleton instance.
 		private static final SnakeYamlParser INSTANCE = new SnakeYamlParser(
 			new Yaml()
 		);

@@ -43,7 +43,9 @@ import static com.github.mjeanroy.dbunit.commons.lang.Strings.isEmpty;
 import static com.github.mjeanroy.dbunit.core.resources.ResourceScannerFactory.jarScanner;
 import static com.github.mjeanroy.dbunit.core.resources.Resources.isJarURL;
 
-/// Implementation of [Resource] backed by a resource available in the classpath.
+/// Implementation of [Resource] backed by a resource available in the classpath, and stored inside a JAR file.
+///
+/// Note that classpath resources available on the file system are represented with [FileResource].
 class ClasspathResource extends AbstractResource {
 
 	/// Class logger.
@@ -53,9 +55,10 @@ class ClasspathResource extends AbstractResource {
 	private final URL url;
 
 	/// Create resource with [URL].
+	///
 	/// @param url Resource URL.
 	/// @throws NullPointerException If `url` is `null`.
-	/// @throws IllegalArgumentException If `url` does not resides in a JAR.
+	/// @throws IllegalArgumentException If `url` does not reside in a JAR.
 	ClasspathResource(URL url) {
 		super(jarScanner());
 
@@ -66,7 +69,7 @@ class ClasspathResource extends AbstractResource {
 
 	@Override
 	public boolean exists() {
-		// File does not exists if URL is null but this implementation does not
+		// File does not exist if URL is null but this implementation does not
 		// allow null URL.
 		return true;
 	}

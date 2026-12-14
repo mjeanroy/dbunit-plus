@@ -35,13 +35,14 @@ import java.util.Set;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notBlank;
 import static java.util.Collections.singleton;
 
-/// Abstract implementation of [ResourceLoaderStrategy].
+/// Abstract implementation of [ResourceLoaderStrategy], matching resource paths
+/// using a set of (case-insensitive) prefixes.
 abstract class AbstractResourceLoaderStrategy implements ResourceLoaderStrategy {
 
 	/// Class logger.
 	private static final Logger log = Loggers.getLogger(AbstractResourceLoaderStrategy.class);
 
-	/// List of prefixes used to check if resource name match given loader.
+	/// List of prefixes (lowercase) used to check if resource name matches given loader.
 	private final Set<String> prefixes;
 
 	/// Create loader with a single prefix.
@@ -94,12 +95,12 @@ abstract class AbstractResourceLoaderStrategy implements ResourceLoaderStrategy 
 
 	/// Process loading.
 	///
-	/// @param path Resource path.
-	/// @return The resource.
+	/// @param path Resource path (including its prefix, if any).
+	/// @return The resource, may be `null` if it does not exist.
 	/// @throws Exception If an error occurred during loading.
 	abstract Resource doLoad(String path) throws Exception;
 
-	/// Extract prefix from given `path`.
+	/// Extract prefix from given `path` (comparison is case-insensitive).
 	///
 	/// @param path The path.
 	/// @return The prefix, `null` if prefix is not specified.

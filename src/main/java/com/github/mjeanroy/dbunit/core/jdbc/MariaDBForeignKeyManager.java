@@ -27,10 +27,12 @@ package com.github.mjeanroy.dbunit.core.jdbc;
 import java.sql.Connection;
 
 /// Implementation of [JdbcForeignKeyManager] for MariaDB DBMS.
+///
+/// MariaDB being a fork of MySQL, this implementation delegates to [MySQLForeignKeyManager].
 public final class MariaDBForeignKeyManager implements JdbcForeignKeyManager {
 
-	// MariaDB is "just" a fork of MySQL, so it's a "MySQL" like engine.
-	// Let's reuse the MySQL implementation.
+	/// The internal manager: MariaDB is "just" a fork of MySQL, so it's a "MySQL" like engine.
+	/// Let's reuse the MySQL implementation.
 	private final MySQLForeignKeyManager fkManager;
 
 	/// Create FK Manager.

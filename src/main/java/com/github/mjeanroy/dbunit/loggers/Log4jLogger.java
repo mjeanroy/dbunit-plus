@@ -26,10 +26,10 @@ package com.github.mjeanroy.dbunit.loggers;
 
 import org.apache.logging.log4j.LogManager;
 
-/// Implementation of [Logger] backed by SLF4J ([org.slf4j.Logger] instances).
+/// Implementation of [Logger] backed by Log4j 2 ([org.apache.logging.log4j.Logger] instances).
 class Log4jLogger implements Logger {
 
-	/// SLF4J instance.
+	/// Log4j instance.
 	private final org.apache.logging.log4j.Logger log;
 
 	/// Create logger.

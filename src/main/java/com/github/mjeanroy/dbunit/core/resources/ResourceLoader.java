@@ -26,7 +26,10 @@ package com.github.mjeanroy.dbunit.core.resources;
 
 import com.github.mjeanroy.dbunit.exception.DataSetLoaderException;
 
-/// Implementations of strategies to load resources.
+/// Implementations of strategies to load resources, selected using the resource path prefix:
+/// - `classpath:` for [#CLASSPATH] (also the default, when no prefix is used).
+/// - `file:` for [#FILE_SYSTEM].
+/// - `http:` or `https:` for [#URL].
 public enum ResourceLoader {
 
 	/// Load file from classpath.
@@ -35,7 +38,7 @@ public enum ResourceLoader {
 	/// Load file from file system.
 	FILE_SYSTEM(FileResourceLoader.getInstance()),
 
-	/// Load file from HTTP url.
+	/// Load file from HTTP(S) URL.
 	URL(UrlResourceLoader.getInstance());
 
 	/// The loader strategy.
@@ -52,15 +55,16 @@ public enum ResourceLoader {
 	///
 	/// @param name File path.
 	/// @return Loaded file.
+	/// @throws com.github.mjeanroy.dbunit.exception.ResourceNotFoundException If resource does not exist.
 	/// @throws DataSetLoaderException If path cannot be loaded.
 	public Resource load(String name) {
 		return strategy.load(name);
 	}
 
-	/// Find loader according to given file pattern.
+	/// Find loader according to given file path prefix.
 	///
-	/// @param value File pattern.
-	/// @return Matched loader.
+	/// @param value File path.
+	/// @return Matched loader, `null` if path does not have any known prefix.
 	public static ResourceLoader find(String value) {
 		for (ResourceLoader loader : ResourceLoader.values()) {
 			if (loader.strategy.match(value)) {

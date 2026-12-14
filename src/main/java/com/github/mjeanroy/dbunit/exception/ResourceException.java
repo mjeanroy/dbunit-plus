@@ -24,7 +24,7 @@
 
 package com.github.mjeanroy.dbunit.exception;
 
-/// Error thrown when an error occurred when dealing with resources.
+/// Error thrown when an error occurred while dealing with resources.
 public class ResourceException extends AbstractDbUnitException {
 
 	/// Resource path.

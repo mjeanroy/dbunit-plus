@@ -35,17 +35,19 @@ import java.util.Arrays;
 import static com.github.mjeanroy.dbunit.exception.ClassInstantiationException.instantiationException;
 import static com.github.mjeanroy.dbunit.exception.ClassInstantiationException.missingConstructor;
 
-/// Static Class Utilities.
+/// Static class utilities, should only be used internally.
 public final class ClassUtils {
 
 	/// Class logger.
 	private static final Logger log = Loggers.getLogger(ClassUtils.class);
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private ClassUtils() {
 	}
 
 	/// Check if a given class is available on classpath.
+	///
+	/// Note that the class is loaded (and initialized) by this method.
 	///
 	/// @param className Class FQN.
 	/// @return `true` if class is available, `false` otherwise.
@@ -86,11 +88,13 @@ public final class ClassUtils {
 		return true;
 	}
 
-	/// Instantiate class using full qualified class name.
+	/// Instantiate class using fully qualified class name.
 	///
 	/// @param rawClass Fully qualified class name.
-	/// @param parameters Constructor parameters (null forbidden).
+	/// @param parameters Constructor parameters (`null` forbidden).
 	/// @return The instantiated object.
+	/// @throws ClassInstantiationException If the class cannot be found, or if an error occurred while instantiating it.
+	/// @see #instantiate(Class, Object...)
 	public static Object instantiate(String rawClass, Object... parameters) {
 		try {
 			Class<?> klass = Class.forName(rawClass);
@@ -101,13 +105,17 @@ public final class ClassUtils {
 		}
 	}
 
-	/// Create new instance of given class using default empty constructor.
+	/// Create new instance of given class using the constructor matching given parameters.
+	///
+	/// The constructor is selected by comparing its declared parameter types with the exact runtime
+	/// types of given parameters (sub-types are not supported): for example, with no parameters, the
+	/// empty constructor is used. Non-public constructors are supported (a warning is logged).
 	///
 	/// @param klass The class.
-	/// @param parameters Constructor parameters (null forbidden).
+	/// @param parameters Constructor parameters (`null` forbidden).
 	/// @param <T> Instance type.
 	/// @return The new instance.
-	/// @throws ClassInstantiationException If an error occurred while instantiating class.
+	/// @throws ClassInstantiationException If no matching constructor exists, or if an error occurred while instantiating class.
 	@SuppressWarnings("deprecation")
 	public static <T> T instantiate(Class<T> klass, Object... parameters) {
 		Class<?>[] parameterTypes = toParameterTypes(parameters);
@@ -133,6 +141,10 @@ public final class ClassUtils {
 		}
 	}
 
+	/// Get the runtime types of given parameters.
+	///
+	/// @param parameters Parameters (`null` forbidden).
+	/// @return Parameter types.
 	private static Class<?>[] toParameterTypes(Object[] parameters) {
 		Class<?>[] parameterTypes = new Class<?>[parameters.length];
 
@@ -145,12 +157,13 @@ public final class ClassUtils {
 		return parameterTypes;
 	}
 
-	/// Find empty public constructor of given class.
+	/// Find declared constructor (public or not) of given class matching given parameter types.
 	///
 	/// @param klass The class.
+	/// @param parameterTypes Expected parameter types.
 	/// @param <T> Class type.
-	/// @return The constructor method.
-	/// @throws ClassInstantiationException If the empty constructor does not exist.
+	/// @return The constructor.
+	/// @throws ClassInstantiationException If no matching constructor exists.
 	@SuppressWarnings("unchecked")
 	private static <T> Constructor<T> findConstructor(Class<T> klass, Class<?>[] parameterTypes) {
 		Constructor<T>[] ctors = (Constructor<T>[]) klass.getDeclaredConstructors();

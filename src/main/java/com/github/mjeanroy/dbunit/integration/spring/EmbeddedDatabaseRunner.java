@@ -32,43 +32,48 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
 /// A standalone runner that can be used to start/stop embedded database.
-/// This runner is framework agnostic and may be used on whatever test framework (JUnit 4, JUnit Jupiter, etc.).
+/// This runner is framework agnostic and may be used with any test framework (JUnit 4, JUnit Jupiter, etc.).
+///
+/// Note that the embedded database is created (and started) when the runner is created, and shut down
+/// when [#after()] is called.
 public class EmbeddedDatabaseRunner {
 
 	/// Instance of [EmbeddedDatabase].
 	private final EmbeddedDatabase db;
 
-	/// Create runner.
+	/// Create runner: the embedded database is configured using the [EmbeddedDatabaseConfiguration] annotation of
+	/// the test class, if any, or using a default configuration otherwise.
 	///
 	/// @param testClass The tested class.
 	public EmbeddedDatabaseRunner(Class<?> testClass) {
 		this(extractBuilder(testClass).build());
 	}
 
-	/// Create rule.
+	/// Create runner.
 	///
 	/// @param db Embedded database.
+	/// @throws NullPointerException If `db` is `null`.
 	public EmbeddedDatabaseRunner(EmbeddedDatabase db) {
 		this.db = notNull(db, "Embedded database must not be null");
 	}
 
-	/// Create rule with default builder.
+	/// Create runner with default builder (i.e. an HSQL database).
 	public EmbeddedDatabaseRunner() {
 		this(new EmbeddedDatabaseBuilder().build());
 	}
 
-	/// Execute the before test handler.
+	/// Execute the before test handler (does nothing: the database is already started when the runner is created).
 	public void before() {
 	}
 
-	/// Execute the after test handler.
+	/// Execute the after test handler: the embedded database is shut down.
 	public void after() {
 		this.db.shutdown();
 	}
 
-	/// Gets currently created database instance.
+	/// Get the database instance.
 	///
-	/// @return Database instance, may be `null` until rule has not been started.
+	/// @return Database instance, never `null`.
 	public EmbeddedDatabase getDb() {
 		return this.db;
 	}
@@ -80,6 +85,10 @@ public class EmbeddedDatabaseRunner {
 			.build();
 	}
 
+	/// Create embedded database builder, configured with the [EmbeddedDatabaseConfiguration] annotation of given class.
+	///
+	/// @param testClass The tested class.
+	/// @return The builder.
 	private static EmbeddedDatabaseBuilder extractBuilder(Class<?> testClass) {
 		final EmbeddedDatabaseConfiguration dbConfiguration = Annotations.findAnnotation(testClass, EmbeddedDatabaseConfiguration.class);
 		if (dbConfiguration == null) {

@@ -32,10 +32,12 @@ import static com.github.mjeanroy.dbunit.commons.lang.Strings.isEmpty;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.unmodifiableList;
 
-/// Static Files Utilities.
+/// Static file utilities, should only be used internally.
+///
+/// Note that all paths handled here are expected to use `/` as the folder separator.
 public final class Files {
 
-	/// The default [Charset] name.
+	/// The name of the default [Charset] of this Java virtual machine.
 	public static final String DEFAULT_CHARSET = Charset.defaultCharset().displayName();
 
 	/// The extension separator.
@@ -44,14 +46,18 @@ public final class Files {
 	/// Folder separator.
 	private static final char FOLDER_SEPARATOR = '/';
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private Files() {
 	}
 
-	/// Get the filename of a full path.
+	/// Get the filename of a full path, i.e. the last part of the path.
+	///
+	/// For example:
+	/// - `extractFilename("/tmp/foo.json")` returns `"foo.json"`
+	/// - `extractFilename("/tmp/foo/")` returns `"foo"`
 	///
 	/// @param path The full path.
-	/// @return The filename.
+	/// @return The filename, `null` if `path` is `null` or empty.
 	public static String extractFilename(String path) {
 		if (isEmpty(path)) {
 			return null;
@@ -61,10 +67,14 @@ public final class Files {
 		return parts.get(parts.size() - 1);
 	}
 
-	/// Get file extension.
+	/// Get the file extension (without the leading dot).
+	///
+	/// For example:
+	/// - `extractExtension("foo.json")` returns `"json"`
+	/// - `extractExtension("foo")` returns `""`
 	///
 	/// @param fileName File name.
-	/// @return The extension, returns an empty string without extension.
+	/// @return The extension, an empty string if the file has no extension, or `null` if `fileName` is `null`.
 	public static String extractExtension(String fileName) {
 		if (fileName == null) {
 			return null;
@@ -78,15 +88,15 @@ public final class Files {
 		return fileName.substring(indexOfExt + 1);
 	}
 
-	/// Ensure that a `path` ends with folder separator and returns
+	/// Ensure that a `path` ends with a folder separator and return the
 	/// updated path.
 	///
 	/// For example:
-	/// - `ensureTrailingSeparator("/tmp")` returns `/tmp/`
-	/// - `ensureTrailingSeparator("/tmp/")` returns `/tmp/`
+	/// - `ensureTrailingSeparator("/tmp")` returns `"/tmp/"`
+	/// - `ensureTrailingSeparator("/tmp/")` returns `"/tmp/"`
 	///
 	/// @param path The path.
-	/// @return The path, ending with folder separator.
+	/// @return The path, ending with a folder separator (`path` is returned unchanged if it is `null` or empty).
 	public static String ensureTrailingSeparator(String path) {
 		if (isEmpty(path)) {
 			return path;
@@ -96,7 +106,7 @@ public final class Files {
 		return lastChar == FOLDER_SEPARATOR ? path : path + FOLDER_SEPARATOR;
 	}
 
-	/// Ensure that a `path` starts with folder separator and returns
+	/// Ensure that a `path` starts with a folder separator and return the
 	/// updated path.
 	///
 	/// For example:
@@ -104,7 +114,7 @@ public final class Files {
 	/// - `ensureRootSeparator("tmp")` returns `"/tmp"`
 	///
 	/// @param path The path.
-	/// @return The path, starting with folder separator.
+	/// @return The path, starting with a folder separator (`path` is returned unchanged if it is `null` or empty).
 	public static String ensureRootSeparator(String path) {
 		if (isEmpty(path)) {
 			return path;
@@ -113,7 +123,7 @@ public final class Files {
 		return path.charAt(0) == FOLDER_SEPARATOR ? path : FOLDER_SEPARATOR + path;
 	}
 
-	/// Check if a `path` is exactly the root path.
+	/// Check if a `path` is exactly the root path (i.e. `"/"`).
 	///
 	/// @param path The path.
 	/// @return `true` if `path` is the root path, `false` otherwise.
@@ -121,14 +131,15 @@ public final class Files {
 		return path != null && path.length() == 1 && path.charAt(0) == FOLDER_SEPARATOR;
 	}
 
-	/// Extract all parts of a given path.
+	/// Extract all parts of a given path (empty parts are ignored).
 	///
 	/// For example:
 	/// - `extractPaths("/tmp/foo")` returns a list containing `"tmp"` and `"foo"`.
+	/// - `extractPaths("/tmp//foo/")` returns a list containing `"tmp"` and `"foo"`.
 	/// - `extractPaths("/")` returns an empty list.
 	///
 	/// @param path The path.
-	/// @return A list containing all parts.
+	/// @return An unmodifiable list containing all parts.
 	public static List<String> extractPaths(String path) {
 		if (isEmpty(path)) {
 			return emptyList();

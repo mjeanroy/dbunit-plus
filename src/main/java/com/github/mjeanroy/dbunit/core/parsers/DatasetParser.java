@@ -30,13 +30,14 @@ import com.github.mjeanroy.dbunit.exception.DataSetParserException;
 import java.util.Collection;
 import java.util.Map;
 
-/// Dataset parser: read file and returns in-memory dataset representation.
+/// Dataset parser: read file and return in-memory dataset representation.
 public interface DatasetParser {
 
-	/// Read File and return representation.
+	/// Read file and return its representation.
 	///
 	/// @param resource Input resource.
-	/// @return DataSet representation.
-	/// @throws DataSetParserException If parse/read operation fail (invalid schema, unreadable file).
+	/// @return DataSet representation: table names associated with their rows (each row being a map of
+	///         column names associated with their values).
+	/// @throws DataSetParserException If parse/read operation fails (invalid schema, unreadable file).
 	Map<String, Collection<Map<String, Object>>> parse(Resource resource);
 }

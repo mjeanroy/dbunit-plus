@@ -43,12 +43,16 @@ public interface Resource {
 
 	/// Return a File handle for this resource.
 	///
-	/// @return The file associated to this resource.
+	/// Note that this is supported only for resources available on the file system.
+	///
+	/// @return The file associated with this resource.
+	/// @throws RuntimeException If the resource cannot be resolved as a file on the file system.
 	File toFile();
 
 	/// Open an [InputStream].
+	///
 	/// It is expected that each call of this method returns a new fresh
-	/// instance of [InputStream].
+	/// instance of [InputStream]: the caller is responsible for closing it.
 	///
 	/// @return New [InputStream].
 	/// @throws IOException If the [InputStream] cannot be opened.
@@ -69,8 +73,8 @@ public interface Resource {
 	/// @return `true` if the resource is a directory, `false` otherwise.
 	boolean isDirectory();
 
-	/// Get all sub-resources: if the resource is not a directory, then this method should
-	/// returns an empty list.
+	/// Get all direct sub-resources: if the resource is not a directory, then this method should
+	/// return an empty collection.
 	///
 	/// @return Sub-resources.
 	Collection<Resource> listResources();

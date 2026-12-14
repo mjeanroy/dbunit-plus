@@ -26,7 +26,6 @@ package com.github.mjeanroy.dbunit.core.parsers;
 
 import com.github.mjeanroy.dbunit.core.resources.Resource;
 import com.github.mjeanroy.dbunit.exception.DataSetParserException;
-import com.github.mjeanroy.dbunit.exception.JsonException;
 import com.github.mjeanroy.dbunit.loggers.Logger;
 import com.github.mjeanroy.dbunit.loggers.Loggers;
 
@@ -39,11 +38,16 @@ import java.util.Map;
 
 import static java.util.Collections.unmodifiableMap;
 
-/// Abstract implementation of [DatasetParser] that create [Reader] from
-/// given [Resource] and execute [#doParse(Reader)].
+/// Abstract implementation of [DatasetParser] that creates [Reader] from
+/// given [Resource] and executes [#doParse(Reader)].
 ///
-/// Note that exceptions thrown from [#doParse(Reader)] method will automatically
-/// be wrapped into [JsonException].
+/// The parsed content is then validated: each entry must be associated with a collection
+/// of objects (i.e. the rows of the table).
+///
+/// Note that:
+/// - The resource is read using the platform default charset.
+/// - Exceptions thrown from [#doParse(Reader)] method, or during validation, will automatically
+///   be wrapped into [DataSetParserException].
 abstract class AbstractDatasetParser implements DatasetParser {
 
 	/// Class logger.
@@ -69,6 +73,11 @@ abstract class AbstractDatasetParser implements DatasetParser {
 		}
 	}
 
+	/// Validate parsed dataset: each entry must be a collection of objects.
+	///
+	/// @param input Parsed dataset.
+	/// @return The validated (unmodifiable) dataset.
+	/// @throws UnsupportedOperationException If the dataset is not valid.
 	@SuppressWarnings("unchecked")
 	private Map<String, Collection<Map<String, Object>>> validateDataSet(Map<String, ?> input) {
 		for (Map.Entry<String, ?> entry : input.entrySet()) {
@@ -102,6 +111,6 @@ abstract class AbstractDatasetParser implements DatasetParser {
 	/// 2. Create dataset model from it.
 	///
 	/// @param reader The reader.
-	/// @return The dataset input.
+	/// @return The dataset input: table names associated with their rows.
 	abstract Map<String, Object> doParse(Reader reader);
 }

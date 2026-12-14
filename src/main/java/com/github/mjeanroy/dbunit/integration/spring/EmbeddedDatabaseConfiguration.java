@@ -36,6 +36,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /// Specify configuration for spring [org.springframework.jdbc.datasource.embedded.EmbeddedDatabase].
+///
+/// This annotation is read (on the test class) by [EmbeddedDatabaseRunner], and so by the JUnit 4 rules and JUnit Jupiter
+/// extensions using it, when no embedded database is explicitly given.
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
@@ -64,7 +67,7 @@ public @interface EmbeddedDatabaseConfiguration {
 
 	/// Add default SQL scripts to execute to populate the database.
 	///
-	/// @return Add default SQL script (managed by [org.springframework.jdbc.datasource.embedded.EmbeddedDatabase]).
+	/// @return `true` to add default SQL scripts (i.e. `schema.sql` and `data.sql`, at the root of the classpath), `false` otherwise.
 	/// @see EmbeddedDatabaseBuilder#addDefaultScripts()
 	boolean defaultScripts() default false;
 
@@ -83,11 +86,11 @@ public @interface EmbeddedDatabaseConfiguration {
 	boolean continueOnError() default false;
 
 	/// Specify that a failed SQL `DROP` statement within an executed
-	/// scripts can be ignored.
+	/// script can be ignored.
 	///
 	/// This is useful for a database whose SQL dialect does not support an `IF EXISTS` clause in a `DROP` statement.
 	///
-	/// The default is `false`
+	/// The default is `false`.
 	///
 	/// @return `true` if errors in `DROP` statement should be ignored, `false` otherwise.
 	/// @see EmbeddedDatabaseBuilder#ignoreFailedDrops(boolean)

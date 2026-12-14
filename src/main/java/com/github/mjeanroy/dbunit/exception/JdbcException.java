@@ -34,14 +34,14 @@ public class JdbcException extends AbstractDbUnitException {
 		super(e);
 	}
 
-	/// Wrap [java.sql.SQLException].
+	/// Create exception with given message.
 	///
 	/// @param message Error message.
 	public JdbcException(String message) {
 		super(message);
 	}
 
-	/// Wrap [java.lang.Exception].
+	/// Wrap original exception, with a custom message.
 	///
 	/// @param message Error message.
 	/// @param ex Original Exception.

@@ -34,17 +34,34 @@ import java.util.List;
 
 import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQueries;
 
+/// Abstract implementation of [JdbcForeignKeyManager] that:
+/// - When disabling foreign keys: introspects foreign keys (and keeps them in memory), then executes
+///   queries to drop (or disable) them.
+/// - When enabling foreign keys: executes queries to re-create (or re-enable) the foreign keys that have
+///   been previously introspected.
+///
+/// This implementation is stateful (introspected foreign keys are kept between [#disable(Connection)] and
+/// [#enable(Connection)] calls) but thread-safe.
+///
+/// @param <T> Type of introspected foreign keys.
 abstract class AbstractJdbcDropCreateForeignKeyManager<T> implements JdbcForeignKeyManager {
 
+	/// Class logger.
 	private static final Logger log = Loggers.getLogger(AbstractJdbcDropCreateForeignKeyManager.class);
 
+	/// Introspected foreign keys, `null` if foreign keys are not currently disabled.
 	private List<T> foreignKeys;
 
+	/// Create manager.
 	AbstractJdbcDropCreateForeignKeyManager() {
 		// Initial state.
 		this.foreignKeys = null;
 	}
 
+	/// {@inheritDoc}
+	///
+	/// @throws IllegalStateException If foreign keys are already disabled.
+	/// @throws com.github.mjeanroy.dbunit.exception.JdbcException If foreign keys cannot be introspected or disabled.
 	@Override
 	public final synchronized void disable(Connection connection) {
 		log.info("Disabling foreign keys...");
@@ -56,11 +73,16 @@ abstract class AbstractJdbcDropCreateForeignKeyManager<T> implements JdbcForeign
 		foreignKeys = introspectForeignKeys(connection);
 		log.debug("Foreign keys detected: {}", foreignKeys);
 
-		// We can now drop foreign these foreign keys.
+		// We can now drop these foreign keys.
 		log.debug("Dropping/Disabling foreign keys...");
 		dropForeignKeys(connection);
 	}
 
+	/// {@inheritDoc}
+	///
+	/// @throws IllegalStateException If foreign keys have not been disabled before.
+	/// @throws com.github.mjeanroy.dbunit.exception.JdbcException If foreign keys cannot be re-enabled (for example,
+	///                                                            if loaded data violates a foreign key constraint).
 	@Override
 	public final synchronized void enable(Connection connection) {
 		log.info("Enabling foreign keys...");
@@ -71,6 +93,9 @@ abstract class AbstractJdbcDropCreateForeignKeyManager<T> implements JdbcForeign
 		foreignKeys = null;
 	}
 
+	/// Ensure that foreign keys are not already disabled.
+	///
+	/// @throws IllegalStateException If foreign keys are already disabled.
 	private void checkInitialState() {
 		if (foreignKeys != null) {
 			throw new IllegalStateException(
@@ -79,6 +104,9 @@ abstract class AbstractJdbcDropCreateForeignKeyManager<T> implements JdbcForeign
 		}
 	}
 
+	/// Drop (or disable) introspected foreign keys.
+	///
+	/// @param connection SQL Connection.
 	private void dropForeignKeys(Connection connection) {
 		if (foreignKeys == null) {
 			throw new IllegalStateException(
@@ -103,6 +131,9 @@ abstract class AbstractJdbcDropCreateForeignKeyManager<T> implements JdbcForeign
 		}
 	}
 
+	/// Re-create (or re-enable) introspected foreign keys.
+	///
+	/// @param connection SQL Connection.
 	private void reCreateForeignKeys(Connection connection) {
 		if (foreignKeys == null) {
 			throw new IllegalStateException(
@@ -127,9 +158,21 @@ abstract class AbstractJdbcDropCreateForeignKeyManager<T> implements JdbcForeign
 		}
 	}
 
+	/// Introspect foreign keys to drop (or disable).
+	///
+	/// @param connection SQL Connection.
+	/// @return Foreign keys.
 	abstract List<T> introspectForeignKeys(Connection connection);
 
+	/// Generate SQL queries used to drop (or disable) given foreign key.
+	///
+	/// @param foreignKey Foreign key.
+	/// @return SQL queries.
 	abstract List<String> generateDropForeignKeyQueries(T foreignKey);
 
+	/// Generate SQL queries used to re-create (or re-enable) given foreign key.
+	///
+	/// @param foreignKey Foreign key.
+	/// @return SQL queries.
 	abstract List<String> generateAddForeignKeyQueries(T foreignKey);
 }

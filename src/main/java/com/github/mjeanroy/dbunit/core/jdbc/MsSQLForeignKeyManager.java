@@ -36,13 +36,20 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notEmpty;
 import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
 import static java.util.Collections.singletonList;
 
-/// Implementation of [JdbcForeignKeyManager] for Microsoft SQL DBMS.
+/// Implementation of [JdbcForeignKeyManager] for Microsoft SQL Server DBMS.
+///
+/// Foreign keys are not dropped: enabled foreign keys are disabled (using `NOCHECK CONSTRAINT`), then re-enabled
+/// (using `WITH CHECK CHECK CONSTRAINT`, so existing rows are validated against the constraints).
 public final class MsSQLForeignKeyManager extends AbstractJdbcDropCreateForeignKeyManager<MsSQLForeignKeyManager.ForeignKeyConstraint> {
 
+	/// Name of the column containing the (quoted) constraint name.
 	private static final String C_CONSTRAINT_NAME = "constraint_name";
+	/// Name of the column containing the (quoted) table schema.
 	private static final String C_TABLE_SCHEMA = "table_schema";
+	/// Name of the column containing the (quoted) table name.
 	private static final String C_TABLE_NAME = "table_name";
 
+	/// Function used to map introspection query results.
 	private static final ForeignKeyConstraintsMapFunction mapFunction = new ForeignKeyConstraintsMapFunction();
 
 	/// Create FK Manager.
@@ -97,11 +104,22 @@ public final class MsSQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 		);
 	}
 
+	/// Introspected foreign key constraint.
 	static final class ForeignKeyConstraint {
+		/// The (quoted) constraint name.
 		private final String  constraintName;
+		/// The (quoted) table schema.
 		private final String tableSchema;
+		/// The (quoted) table name.
 		private final String tableName;
 
+		/// Create foreign key constraint.
+		///
+		/// @param constraintName The constraint name.
+		/// @param tableSchema The table schema.
+		/// @param tableName The table name.
+		/// @throws NullPointerException If one parameter is `null`.
+		/// @throws IllegalArgumentException If one parameter is empty.
 		private ForeignKeyConstraint(
 			String constraintName,
 			String tableSchema,
@@ -147,8 +165,10 @@ public final class MsSQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 		}
 	}
 
+	/// Function mapping introspection query results to [ForeignKeyConstraint].
 	private static final class ForeignKeyConstraintsMapFunction implements ResultSetMapFunction<ForeignKeyConstraint> {
 
+		/// Create function.
 		private ForeignKeyConstraintsMapFunction() {
 		}
 

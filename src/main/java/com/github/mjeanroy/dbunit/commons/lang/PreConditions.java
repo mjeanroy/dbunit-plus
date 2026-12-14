@@ -27,10 +27,13 @@ package com.github.mjeanroy.dbunit.commons.lang;
 import static com.github.mjeanroy.dbunit.commons.lang.Strings.isBlank;
 import static com.github.mjeanroy.dbunit.commons.lang.Strings.isEmpty;
 
-/// Static PreConditions Utilities.
+/// Static precondition utilities, should only be used internally.
+///
+/// Error messages may contain [String#format(String, Object...)] placeholders: they are
+/// formatted using the given parameters (if any).
 public final class PreConditions {
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private PreConditions() {
 	}
 
@@ -40,8 +43,8 @@ public final class PreConditions {
 	/// @param message Error message.
 	/// @param params Optional error message parameters.
 	/// @param <T> Type of value.
-	/// @return Value if it is not null.
-	/// @throws NullPointerException If `value` is null.
+	/// @return Value if it is not `null`.
+	/// @throws NullPointerException If `value` is `null`.
 	public static <T> T notNull(T value, String message, Object... params) {
 		if (value == null) {
 			throw new NullPointerException(format(message, params));
@@ -49,13 +52,13 @@ public final class PreConditions {
 		return value;
 	}
 
-	/// Ensure that given `value` is not `null`, empty.
+	/// Ensure that given `value` is neither `null` nor empty.
 	///
 	/// @param value Value to check.
 	/// @param message Error message.
 	/// @param params Optional error message parameters.
-	/// @return Value if it is not `null`, empty.
-	/// @throws NullPointerException If `value` is null.
+	/// @return Value if it is neither `null` nor empty.
+	/// @throws NullPointerException If `value` is `null`.
 	/// @throws IllegalArgumentException If `value` is empty.
 	public static String notEmpty(String value, String message, Object... params) {
 		notNull(value, message, params);
@@ -73,7 +76,7 @@ public final class PreConditions {
 	/// @param message Error message.
 	/// @param params Optional error message parameters.
 	/// @return Value if it is not `null`, empty or blank.
-	/// @throws NullPointerException If `value` is null.
+	/// @throws NullPointerException If `value` is `null`.
 	/// @throws IllegalArgumentException If `value` is empty or blank.
 	public static String notBlank(String value, String message, Object... params) {
 		notNull(value, message, params);
@@ -85,14 +88,13 @@ public final class PreConditions {
 		return value;
 	}
 
-	/// Ensure that given `value` is not blank.
+	/// Ensure that given character `value` is not a whitespace character.
 	///
 	/// @param value Value to check.
 	/// @param message Error message.
 	/// @param params Optional error message parameters.
-	/// @return Value if it is not `null`, empty or blank.
-	/// @throws NullPointerException If `value` is null.
-	/// @throws IllegalArgumentException If `value` is empty or blank.
+	/// @return Value if it is not a whitespace character.
+	/// @throws IllegalArgumentException If `value` is a whitespace character.
 	public static char notBlank(char value, String message, Object... params) {
 		if (Character.isWhitespace(value)) {
 			throw new IllegalArgumentException(format(message, params));
@@ -108,9 +110,9 @@ public final class PreConditions {
 	/// @param prefix The prefix to look for.
 	/// @param message Error message.
 	/// @param params Optional error message parameters.
-	/// @return Value if it is not `null`, empty or blank.
-	/// @throws NullPointerException If `value` is null.
-	/// @throws IllegalArgumentException If `value` is empty, blank, or does not start with `prefix`.
+	/// @return Value if it is not `null`, empty or blank and starts with `prefix`.
+	/// @throws NullPointerException If `value` or `prefix` is `null`.
+	/// @throws IllegalArgumentException If `prefix` is empty or blank, or if `value` is empty, blank, or does not start with `prefix`.
 	public static String startsWith(String value, String prefix, String message, Object... params) {
 		notBlank(prefix, "Prefix should be defined");
 		notBlank(value, message, params);
@@ -125,12 +127,18 @@ public final class PreConditions {
 	/// @param condition The result of the condition to verify.
 	/// @param message Error message.
 	/// @param params Optional error message parameters.
+	/// @throws IllegalArgumentException If `condition` is `false`.
 	public static void checkArgument(boolean condition, String message, Object... params) {
 		if (!condition) {
 			throw new IllegalArgumentException(format(message, params));
 		}
 	}
 
+	/// Format error message with given parameters, if any.
+	///
+	/// @param message Error message.
+	/// @param params Error message parameters.
+	/// @return The formatted message.
 	private static String format(String message, Object... params) {
 		return params.length > 0 ? String.format(message, params) : message;
 	}

@@ -31,12 +31,14 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 /// Apply DbUnit database operation (setup or tear down).
+///
+/// Implementations must be stateless and thread-safe.
 interface DbOperation {
 
 	/// Apply database operation.
 	///
 	/// @param testClass Test Class.
-	/// @param method Executed method.
+	/// @param method Executed method, may be `null`.
 	/// @param dbTester DbUnit database.
 	/// @param fkManagers Foreign key managers, optional and may be empty.
 	/// @throws Exception If an error occurred.

@@ -34,21 +34,26 @@ import java.util.List;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 
-/// Static Annotation Utilities.
+/// Static annotation utilities, should only be used internally.
+///
+/// Note that annotations are also looked up as meta-annotations (i.e. annotations
+/// present on other annotations), so that users can create their own composed annotations.
 public final class Annotations {
 
-	/// The list of packages that should not be scanned for meta-annotation (since these packages may not
-	/// contains annotations of DbUnit+!).
+	/// The list of packages that should not be scanned for meta-annotations (since these packages cannot
+	/// contain DbUnit+ annotations).
 	private static final List<String> BLACKLISTED_PACKAGES = asList(
 		"java.lang.",
 		"org.junit."
 	);
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private Annotations() {
 	}
 
-	/// Find expected annotation on method, if annotation is defined.
+	/// Find expected annotation on method (directly present, or as a meta-annotation).
+	///
+	/// Note that annotations of overridden methods are not inspected.
 	///
 	/// @param method The method.
 	/// @param annotationClass Annotation class to look for.
@@ -61,10 +66,10 @@ public final class Annotations {
 
 	/// Find expected annotation on:
 	/// - Method if annotation is defined.
-	/// - Class if annotation is defined.
+	/// - Class (or its hierarchy) otherwise.
 	///
 	/// @param klass Class.
-	/// @param method Method in given `class`.
+	/// @param method Method in given `class`, may be `null`.
 	/// @param annotationClass Annotation class to look for.
 	/// @param <T> Type of annotation.
 	/// @return Annotation if found, `null` otherwise.
@@ -83,6 +88,10 @@ public final class Annotations {
 
 	/// Find expected annotation on class, or a class in the hierarchy.
 	///
+	/// The annotation is looked up on (in this order): the class itself, its annotations
+	/// (meta-annotations), its interfaces, its superclasses and, finally, its enclosing classes.
+	/// The first annotation found is returned.
+	///
 	/// @param klass Class.
 	/// @param annotationClass Annotation class to look for.
 	/// @param <T> Type of annotation.
@@ -92,32 +101,35 @@ public final class Annotations {
 		return annotations.isEmpty() ? null : annotations.iterator().next();
 	}
 
-	/// Find expected annotation on class, or a class in the hierarchy.
+	/// Find all occurrences of expected annotation on class, or a class in the hierarchy.
+	///
+	/// The annotation is looked up on (in this order): the class itself, its annotations
+	/// (meta-annotations), its interfaces, its superclasses and, finally, its enclosing classes.
 	///
 	/// @param klass Class.
 	/// @param annotationClass Annotation class to look for.
 	/// @param <T> Type of annotation.
-	/// @return Annotation if found, `null` otherwise.
+	/// @return All annotations found (closest first), an empty list if the annotation is not found.
 	public static <T extends Annotation> List<T> findAnnotations(Class<?> klass, Class<T> annotationClass) {
 		return findAnnotationOn(klass, annotationClass);
 	}
 
-	/// Find expected annotation on method.
+	/// Find all occurrences of expected annotation on method (directly present, or as meta-annotations).
 	///
 	/// @param method The method.
 	/// @param annotationClass Annotation class to look for.
 	/// @param <T> Type of annotation.
-	/// @return Annotation if found, `null` otherwise.
+	/// @return All annotations found, an empty list if the annotation is not found.
 	public static <T extends Annotation> List<T> findAnnotations(Method method, Class<T> annotationClass) {
 		return findAnnotationOn(method, annotationClass);
 	}
 
-	/// Find expected annotation on given element.
+	/// Find all occurrences of expected annotation on given element.
 	///
-	/// @param element Class.
+	/// @param element Annotated element (class or method), may be `null`.
 	/// @param annotationClass Annotation class to look for.
 	/// @param <T> Type of annotation.
-	/// @return Annotation if found, `null` otherwise.
+	/// @return All annotations found, an empty list if the annotation is not found.
 	private static <T extends Annotation> List<T> findAnnotationOn(AnnotatedElement element, Class<T> annotationClass) {
 		final List<T> results = new ArrayList<>();
 
@@ -176,8 +188,8 @@ public final class Annotations {
 		return results;
 	}
 
-	/// Check if it is worth scanning this element (i.e there is a chance to find useful
-	/// annotation).
+	/// Check if it is worth scanning this element (i.e. there is a chance to find useful
+	/// annotations).
 	///
 	/// @param elementType The element class type.
 	/// @return `true` if element should be scanned, `false` otherwise.

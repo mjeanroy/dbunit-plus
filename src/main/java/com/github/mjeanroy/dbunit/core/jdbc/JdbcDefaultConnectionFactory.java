@@ -34,7 +34,11 @@ import java.util.Objects;
 import static com.github.mjeanroy.dbunit.commons.lang.Strings.isEmpty;
 
 /// Implementation of [JdbcConnectionFactory] to produce instance
-/// of [Connection] from [JdbcConfiguration].
+/// of [Connection] from [JdbcConfiguration], using [DriverManager].
+///
+/// The JDBC driver is loaded before each connection is created: if no driver class name is
+/// defined in the configuration, it is detected using the connection URL (MySQL, MariaDB, PostgreSQL,
+/// MS SQL Server, Oracle, H2 and HSQLDB are currently supported).
 public class JdbcDefaultConnectionFactory extends AbstractJdbcConnectionFactory {
 
 	/// JDBC Configuration.
@@ -54,6 +58,9 @@ public class JdbcDefaultConnectionFactory extends AbstractJdbcConnectionFactory 
 		return DriverManager.getConnection(configuration.getUrl(), configuration.getUser(), configuration.getPassword());
 	}
 
+	/// Load JDBC driver: the configured one if defined, otherwise the one detected using the connection URL.
+	///
+	/// @throws com.github.mjeanroy.dbunit.exception.JdbcException If driver cannot be loaded.
 	private void loadJdbcDriver() {
 		String driverClassName = configuration.getDriver();
 

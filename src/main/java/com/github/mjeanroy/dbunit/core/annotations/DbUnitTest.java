@@ -37,11 +37,14 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/// Specify DBUnit test using:
-/// - All dataset files located in: `/dataset`
+/// Meta-annotation to specify a DbUnit test using:
+/// - All dataset files located in the `/dataset` classpath directory.
 /// - Default setup operation: [DbUnitOperation#CLEAN_INSERT].
 /// - Default teardown operation: [DbUnitOperation#TRUNCATE_TABLE].
-/// - Default value replacers ([NullValueReplacementsProvider], [NowValueReplacementsProvider], [CurrentTimestampValueReplacementsProvider] and [CurrentTimeValueReplacementsProvider]).
+/// - Default value replacements ([NullValueReplacementsProvider], [NowValueReplacementsProvider], [CurrentTimestampValueReplacementsProvider] and [CurrentTimeValueReplacementsProvider]).
+///
+/// Note that the dataset and the replacements are inherited, so they can be completed using additional
+/// [DbUnitDataSet] and [DbUnitReplacements] annotations (with `inherit = true`).
 @Retention(RetentionPolicy.RUNTIME)
 @Inherited
 @Documented

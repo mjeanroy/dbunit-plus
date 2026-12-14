@@ -44,14 +44,19 @@ public final class DataSetFactory {
 	/// Class Logger.
 	private static final Logger log = Loggers.getLogger(DataSetFactory.class);
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private DataSetFactory() {
 	}
 
-	/// Create data set from collection of file path.
+	/// Create data set from an array of file paths.
+	///
+	/// Each path may use a prefix to specify where the resource should be loaded from (see
+	/// [ResourceLoader]): `classpath:` (the default), `file:`, `http:` or `https:`. A path may
+	/// point to a single file (JSON, YAML, flat XML or CSV, detected using the file extension) or
+	/// to a directory.
 	///
 	/// @param paths List of file paths.
-	/// @return Instance of [IDataSet].
+	/// @return Instance of [IDataSet], `null` if `paths` is empty.
 	/// @throws DataSetException If data set cannot be created.
 	public static IDataSet createDataSet(String[] paths) throws DataSetException {
 		IDataSet[] dataSets = new IDataSet[paths.length];
@@ -66,11 +71,14 @@ public final class DataSetFactory {
 	/// Creates a single [org.dbunit.dataset.IDataSet] by merging the
 	/// contents of multiple datasets into one composite instance.
 	///
-	/// The resulting dataset is a dataSet that exposes the combined tables of
-	/// all datasets in the order they are provided
+	/// The resulting dataset is a dataset that exposes the combined tables of
+	/// all datasets in the order they are provided:
+	/// - If `dataSets` is empty, `null` is returned.
+	/// - If `dataSets` contains one, and only one, element, this single dataset is returned.
+	/// - Otherwise, a [org.dbunit.dataset.CompositeDataSet] is returned.
 	///
 	/// @param dataSets A non-null collection of individual [IDataSet] instances to merge.
-	/// @return A new [org.dbunit.dataset.CompositeDataSet] containing all tables from the supplied datasets.
+	/// @return The merged dataset, may be `null` (see above).
 	/// @throws org.dbunit.dataset.DataSetException if the composite dataset cannot be created.
 	/// @throws NullPointerException If `dataSets` is `null` or contains `null` elements.
 	public static IDataSet createDataSet(Collection<IDataSet> dataSets) throws DataSetException {
@@ -91,11 +99,11 @@ public final class DataSetFactory {
 		);
 	}
 
-	/// Create data set from collection of file path.
+	/// Merge given datasets into a single [org.dbunit.dataset.CompositeDataSet], in the order they are provided.
 	///
-	/// @param first The first dataset to load.
-	/// @param second The second dataset to load.
-	/// @param others Additional dataset to include.
+	/// @param first The first dataset to merge.
+	/// @param second The second dataset to merge.
+	/// @param others Additional datasets to merge.
 	/// @return Instance of [IDataSet].
 	/// @throws DataSetException If data set cannot be created.
 	public static IDataSet mergeDataSet(IDataSet first, IDataSet second, IDataSet... others) throws DataSetException {
@@ -134,6 +142,9 @@ public final class DataSetFactory {
 	}
 
 	/// Create data set from file path.
+	///
+	/// The resource loader is selected using the path prefix (see [ResourceLoader]), and the
+	/// classpath loader is used if the path does not have any prefix.
 	/// See also [#createDataSet(Resource)].
 	///
 	/// @param path File path.
@@ -153,12 +164,15 @@ public final class DataSetFactory {
 		return createDataSet(resource);
 	}
 
-	/// Create data set from given file path.
-	/// Data set implementation will be evaluation with file type:
-	/// - If `file` is a directory, then an instance of [DirectoryDataSet] is returned.
-	/// - If `file` is a JSON file (i.e with `json` extension, then an instance of [JsonDataSet] is returned.
-	/// - If `file` is an XML file (i.e with `xml` extension, then an instance of [org.dbunit.dataset.xml.FlatXmlDataSet] is returned.
-	/// - If `file` is a CSV file (i.e with `csv` extension, then an instance of [CsvDataSet] is returned.
+	/// Create data set from given resource.
+	/// Data set implementation will be selected using the resource type:
+	/// - If `resource` is a JSON file (i.e. with `json` extension), then an instance of [JsonDataSet] is returned.
+	/// - If `resource` is a YAML file (i.e. with `yml` or `yaml` extension), then an instance of [YamlDataSet] is returned.
+	/// - If `resource` is an XML file (i.e. with `xml` extension), then an instance of [org.dbunit.dataset.xml.FlatXmlDataSet] is returned.
+	/// - If `resource` is a directory, then an instance of [DirectoryDataSet] is returned.
+	/// - If `resource` is a CSV file (i.e. with `csv` extension), then an instance of [org.dbunit.dataset.csv.CsvDataSet] is
+	///   returned: note that the whole parent directory is loaded (see DbUnit CSV dataset documentation) and that
+	///   the resource must be available on the file system.
 	///
 	/// @param resource Resource.
 	/// @return Instance of [IDataSet].
@@ -175,11 +189,11 @@ public final class DataSetFactory {
 		return type.create(resource);
 	}
 
-	/// Extract type from given file.
+	/// Extract type from given resource.
 	///
 	/// @param resource Resource.
 	/// @return Type.
-	/// @throws DataSetException If file type cannot be extracted.
+	/// @throws DataSetException If resource type is not supported.
 	private static DataSetType extractFileType(Resource resource) throws DataSetException {
 		return Arrays.stream(DataSetType.values())
 			.filter(input -> input.match(resource))

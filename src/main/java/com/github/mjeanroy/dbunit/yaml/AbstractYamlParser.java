@@ -29,10 +29,13 @@ import com.github.mjeanroy.dbunit.exception.YamlException;
 import java.io.Reader;
 import java.util.Map;
 
-/// Abstract implementation of [YamlParser] that create [Map] from
-/// given YAML Inputs.
+/// Abstract implementation of [YamlParser] that creates [Map] from
+/// given YAML inputs.
+///
+/// Any exception thrown by [#doRead(Reader)] is wrapped into a [YamlException].
 abstract class AbstractYamlParser implements YamlParser {
 
+	/// Create parser.
 	AbstractYamlParser() {
 	}
 
@@ -46,5 +49,10 @@ abstract class AbstractYamlParser implements YamlParser {
 		}
 	}
 
+	/// Template method used to parse YAML content from the given [Reader].
+	///
+	/// @param reader The input reader containing YAML content.
+	/// @return The parsed YAML object as a [Map].
+	/// @throws Exception If any parsing error occurs.
 	abstract Map<String, Object> doRead(Reader reader) throws Exception;
 }

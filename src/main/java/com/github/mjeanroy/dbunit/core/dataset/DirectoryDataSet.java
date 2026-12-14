@@ -44,8 +44,14 @@ import static com.github.mjeanroy.dbunit.core.dataset.DataSetFactory.createDataS
 
 /// Directory dataSet.
 ///
-/// This dataSet implementation will scan directory, extract all files
-/// and create appropriate dataSet implementation for each files.
+/// This dataSet implementation will scan directory, extract all files (direct children only)
+/// and create appropriate dataSet implementation for each file (sub-directories are loaded as
+/// directory datasets).
+///
+/// Note that:
+/// - Files are loaded in the order defined by the comparator (by default, sorted by path).
+/// - All files in the directory must be supported dataset files, otherwise creation fails.
+/// - Tables with the same name in several files are combined into a single table.
 public class DirectoryDataSet implements IDataSet {
 
 	/// Directory.
@@ -60,6 +66,8 @@ public class DirectoryDataSet implements IDataSet {
 	/// @param caseSensitiveTableNames Case sensitivity flag.
 	/// @param comparator File comparator, used to sort files in given order.
 	/// @throws DataSetException If an error occurred during dataset creation.
+	/// @throws NullPointerException If `comparator` is `null`.
+	/// @throws IllegalArgumentException If `resource` is not a directory.
 	DirectoryDataSet(Resource resource, boolean caseSensitiveTableNames, Comparator<Resource> comparator) throws DataSetException {
 		notNull(comparator, "Comparator should not be null");
 		checkArgument(resource.isDirectory(), "Resource should be a directory");
@@ -67,7 +75,7 @@ public class DirectoryDataSet implements IDataSet {
 		// List all files and create composite data set.
 		Collection<Resource> subResources = resource.listResources();
 
-		// Sort alphabetically
+		// Sort resources using given comparator
 		List<Resource> resources = new ArrayList<>(subResources);
 		resources.sort(comparator);
 

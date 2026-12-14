@@ -24,12 +24,16 @@
 
 package com.github.mjeanroy.dbunit.loggers;
 
-/// A logger provider, used to create loggers based on a given logger name.
+/// A logger provider, used to create loggers based on a given class.
+///
+/// Custom providers can be registered using the standard Java [java.util.ServiceLoader] mechanism
+/// (i.e. declared in `META-INF/services/com.github.mjeanroy.dbunit.loggers.LoggerProvider`): if found,
+/// it takes precedence over built-in implementations (see [Loggers]).
 public interface LoggerProvider {
 
 	/// Create the logger.
 	///
-	/// @param klass The logger name.
+	/// @param klass The class used to identify the logger.
 	/// @return The logger instance.
 	Logger getLogger(Class<?> klass);
 }

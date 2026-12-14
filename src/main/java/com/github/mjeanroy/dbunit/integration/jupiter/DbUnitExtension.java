@@ -62,21 +62,24 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 /// - Read database configuration, configured with [DbUnitConnection], **before all** tests.
 /// - Run (optional) initialization scripts, configured with [DbUnitInit], **before all** tests.
 /// - Run (optional) liquibase changelogs, configured with [DbUnitLiquibase], **before all** tests.
-/// - Execute DbUnit SETUP operation, configured with [DbUnitSetup], **before each** test.
-/// - Load dataset, configured with [DbUnitDataSet], **before each** test.
-/// - Execute DbUnit TEARDOWN operation, configured with [DbUnitTearDown], **before each** test.
+/// - Load dataset, configured with [DbUnitDataSet], and execute DbUnit SETUP operation, configured with
+///   [DbUnitSetup], **before each** test.
+/// - Execute DbUnit TEARDOWN operation, configured with [DbUnitTearDown], **after each** test.
 ///
-/// Note that is you are using Spring Test Framework in your application, this extension can be combined with [EmbeddedDatabaseExtension]
+/// Note that if you are using Spring Test Framework in your application, this extension can be combined with [EmbeddedDatabaseExtension]
 /// to initiate an embedded database (HSQL or H2 database).
 ///
 /// This extension can also be used with [RegisterExtension] annotation as a static field or as an instance field.
+///
+/// This extension also supports injection of [Connection] parameters in test methods: a new connection is created
+/// for each parameter, and the test is responsible for closing it.
 ///
 /// Here is an example:
 ///
 /// ```
 ///   @ExtendWith({EmbeddedDatabaseExtension.class, DbUnitExtension.class})
 ///   @DbUnitConnection(url = "jdbc:hsqldb:mem:testdb", user = "SA", password = "")
-///   @bUnitDataSet("classpath:/dataset/xml")
+///   @DbUnitDataSet("classpath:/dataset/xml")
 ///   class MyDaoTest {
 ///     @Test
 ///     void test1() {
@@ -92,15 +95,16 @@ public class DbUnitExtension implements BeforeAllCallback, AfterAllCallback, Bef
 	/// The key of the [DbUnitRunner] instance in the internal store.
 	private static final String DB_UNIT_RUNNER_KEY = "dbUnitRunner";
 
-	/// The JDBC Connection Factory to use.
+	/// The JDBC Connection Factory to use, may be `null` (in this case, it is extracted from the test class annotations).
 	private final JdbcConnectionFactory connectionFactory;
 
-	/// Create the extension.
+	/// Create the extension: the JDBC connection factory is extracted from the test class annotations (the test class
+	/// must be annotated with [DbUnitConnection]).
 	public DbUnitExtension() {
 		this.connectionFactory = null;
 	}
 
-	/// Create rule using [JdbcConfiguration] instance.
+	/// Create extension using [JdbcConfiguration] instance.
 	/// This constructor should be used with [RegisterExtension] annotation.
 	///
 	/// @param configuration JDBC Configuration.
@@ -108,15 +112,16 @@ public class DbUnitExtension implements BeforeAllCallback, AfterAllCallback, Bef
 		this(new JdbcDefaultConnectionFactory(configuration));
 	}
 
-	/// Create rule using [JdbcConnectionFactory] to create SQL Connection.
+	/// Create extension using [JdbcConnectionFactory] to create SQL Connection.
 	/// This constructor should be used with [RegisterExtension] annotation.
 	///
-	/// @param factory JDBC Configuration.
+	/// @param factory JDBC Connection factory.
+	/// @throws NullPointerException If `factory` is `null`.
 	public DbUnitExtension(JdbcConnectionFactory factory) {
 		this.connectionFactory = notNull(factory, "The JDBC Connection Factory must not be null");
 	}
 
-	/// Create rule using [DataSource] to create SQL Connection.
+	/// Create extension using [DataSource] to create SQL Connection.
 	/// This constructor should be used with [RegisterExtension] annotation.
 	///
 	/// @param dataSource The datasource to use.
@@ -175,10 +180,10 @@ public class DbUnitExtension implements BeforeAllCallback, AfterAllCallback, Bef
 		return dbUnitRunner.getConnection();
 	}
 
-	/// Get or create DbUnit context from store internal store.
+	/// Get or create DbUnit runner from internal store.
 	///
-	/// @param testClass The extension context.
 	/// @param store The internal store.
+	/// @param testClass The tested class.
 	/// @return The runner.
 	private DbUnitRunner getOrInitializeDbUnitExtensionContext(Store store, Class<?> testClass) {
 		final DbUnitRunnerFactory dbUnitRunnerFactory = new DbUnitRunnerFactory(connectionFactory);
@@ -209,9 +214,15 @@ public class DbUnitExtension implements BeforeAllCallback, AfterAllCallback, Bef
 		return context.getStore(NAMESPACE);
 	}
 
+	/// Function creating [DbUnitRunner] for a given test class.
 	private static class DbUnitRunnerFactory implements Function<Class<?>, DbUnitRunner> {
+
+		/// The JDBC connection factory, may be `null`.
 		private final JdbcConnectionFactory connectionFactory;
 
+		/// Create factory.
+		///
+		/// @param connectionFactory The JDBC connection factory, may be `null`.
 		private DbUnitRunnerFactory(JdbcConnectionFactory connectionFactory) {
 			this.connectionFactory = connectionFactory;
 		}

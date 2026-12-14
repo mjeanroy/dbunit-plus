@@ -26,19 +26,19 @@ package com.github.mjeanroy.dbunit.core.resources;
 
 import java.net.URL;
 
-/// Load [Resource] from URL.
+/// Load [Resource] from an HTTP or HTTPS URL.
 class UrlResourceLoader extends AbstractResourceLoaderStrategy {
 
 	/// Each resource may match this prefix, for example:
-	/// - `http://path/foo.txt` should match
-	/// - `http/foo.txt` should not match
-	/// - `foo.txt` should not match
+	/// - `http://path/foo.txt` matches
+	/// - `http/foo.txt` does not match
+	/// - `foo.txt` does not match
 	private static final String PREFIX_1 = "http:";
 
 	/// Each resource may match this prefix, for example:
-	/// - `https://path/foo.txt` should match
-	/// - `https/foo.txt` should not match
-	/// - `foo.txt` should not match
+	/// - `https://path/foo.txt` matches
+	/// - `https/foo.txt` does not match
+	/// - `foo.txt` does not match
 	private static final String PREFIX_2 = "https:";
 
 	/// The singleton instance.

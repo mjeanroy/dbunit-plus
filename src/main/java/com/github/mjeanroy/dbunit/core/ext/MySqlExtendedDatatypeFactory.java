@@ -31,8 +31,11 @@ import org.dbunit.ext.mysql.MySqlDataTypeFactory;
 import java.util.Locale;
 import java.util.Objects;
 
-/// Extension of [MySqlDataTypeFactory] where `BIT` MySQL type
+/// Extension of [MySqlDataTypeFactory] where columns of MySQL `BIT` type
 /// are handled as [DataType#BIT] instead of [DataType#TINYINT].
+///
+/// This factory is automatically used for MySQL and MariaDB databases, unless another datatype
+/// factory is explicitly configured.
 public class MySqlExtendedDatatypeFactory extends MySqlDataTypeFactory {
 
 	/// Create factory.

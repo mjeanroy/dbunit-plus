@@ -28,6 +28,10 @@ import java.io.Reader;
 import java.util.Map;
 
 /// Read YAML inputs and return [Map] object.
+///
+/// Custom implementations can be registered using the standard Java [java.util.ServiceLoader]
+/// mechanism (i.e. declared in `META-INF/services/com.github.mjeanroy.dbunit.yaml.YamlParser`): they take
+/// precedence over built-in implementations (see [YamlsFactory]).
 public interface YamlParser {
 
 	/// Read and deserialize YAML content from the given [Reader].
@@ -36,5 +40,6 @@ public interface YamlParser {
 	///
 	/// @param reader the reader containing YAML content (must not be `null`)
 	/// @return the parsed YAML object as a `Map<String, Object>`
+	/// @throws com.github.mjeanroy.dbunit.exception.YamlException If the YAML content cannot be parsed (built-in implementations).
 	Map<String, Object> readObject(Reader reader);
 }

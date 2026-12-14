@@ -47,12 +47,12 @@ import java.lang.reflect.Parameter;
 /// Note that this extension can be used with:
 /// - The [ExtendWith] annotation, in this case the embedded server will be started
 ///   before all tests and stopped after all tests.
-/// - Using the [RegisterExtension] annotation, in this case the embedded server will be
-/// - Started **before all** tests and stopped **after all** tests if the extension
-///   is declared as `static` or the test class is used [Lifecycle#PER_CLASS] mode.
-/// - Started **before each** test and stopped after **each test** if the extension
-///   is **not** declared as `static` and the test class is used with [Lifecycle#PER_METHOD]
-///   mode (the default).
+/// - The [RegisterExtension] annotation, in this case the embedded server will be:
+///   - Started **before all** tests and stopped **after all** tests if the extension
+///     is declared as `static` or if the test class uses the [Lifecycle#PER_CLASS] mode.
+///   - Started **before each** test and stopped **after each** test if the extension
+///     is **not** declared as `static` and the test class uses the [Lifecycle#PER_METHOD]
+///     mode (the default).
 ///
 /// This extension will also allow injection of [EmbeddedDatabase] into test methods.
 ///
@@ -77,7 +77,7 @@ import java.lang.reflect.Parameter;
 /// ```
 ///
 /// Note that this extension can also be used with the [EmbeddedDatabaseConfiguration] annotation. Here is the exact
-/// same example as below:
+/// same example as above:
 ///
 /// ```
 ///   @ExtendWith(EmbeddedDatabaseExtension.class)
@@ -107,17 +107,19 @@ public class EmbeddedDatabaseExtension implements BeforeAllCallback, AfterAllCal
 	/// The key that will identify the initialized embedded database runner.
 	private static final String RUNNER_KEY = "runner";
 
-	/// The delegated runner.
+	/// The delegated runner, may be `null` (in this case, it is created during test setup, using the test class).
 	private final EmbeddedDatabaseRunner dbRunner;
 
-	/// Create the extension, a default [EmbeddedDatabase] will be used.
+	/// Create the extension: the [EmbeddedDatabase] is configured using the [EmbeddedDatabaseConfiguration] annotation
+	/// of the test class, if any, or using a default configuration otherwise.
 	public EmbeddedDatabaseExtension() {
 		this.dbRunner = null;
 	}
 
 	/// Create the extension, the given [EmbeddedDatabase] will be used.
 	///
-	/// @param db The given embedded database.
+	/// @param db The given embedded database (shut down once tests are executed).
+	/// @throws NullPointerException If `db` is `null`.
 	public EmbeddedDatabaseExtension(EmbeddedDatabase db) {
 		this.dbRunner = new EmbeddedDatabaseRunner(db);
 	}
@@ -218,8 +220,13 @@ public class EmbeddedDatabaseExtension implements BeforeAllCallback, AfterAllCal
 		return new EmbeddedDatabaseRunner(context.getRequiredTestClass());
 	}
 
+	/// The mode in which the extension has been configured.
 	private enum ExecutionMode {
+
+		/// Database is started before all tests, and stopped after all tests.
 		PER_CLASS,
+
+		/// Database is started before each test, and stopped after each test.
 		PER_METHOD
 	}
 }

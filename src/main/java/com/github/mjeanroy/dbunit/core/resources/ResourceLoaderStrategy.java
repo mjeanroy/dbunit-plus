@@ -45,5 +45,6 @@ interface ResourceLoaderStrategy {
 	/// @param name Resource path.
 	/// @return The resource.
 	/// @throws ResourceNotFoundException If resource does not exist.
+	/// @throws com.github.mjeanroy.dbunit.exception.DataSetLoaderException If an error occurred while loading resource.
 	Resource load(String name);
 }

@@ -37,6 +37,11 @@ import java.util.List;
 import static com.github.mjeanroy.dbunit.commons.reflection.Annotations.findAnnotation;
 
 /// Apply tear down operations to the test database.
+///
+/// The operation is read from the [DbUnitTearDown] annotation of the test method (or the test class), or the
+/// default DbUnit tear down operation is used. Foreign keys are disabled before the operation
+/// and re-enabled after it, if foreign key managers are configured.
+///
 /// This class is stateless and thread-safe.
 class TearDownDbOperation implements DbOperation {
 
@@ -53,7 +58,7 @@ class TearDownDbOperation implements DbOperation {
 		return INSTANCE;
 	}
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private TearDownDbOperation() {
 	}
 

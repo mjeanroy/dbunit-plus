@@ -29,12 +29,17 @@ package com.github.mjeanroy.dbunit.json;
 ///
 /// Implementations are responsible for taking any Java object and
 /// serializing it into a JSON-formatted [String].
+///
+/// Custom implementations can be registered using the standard Java [java.util.ServiceLoader]
+/// mechanism (i.e. declared in `META-INF/services/com.github.mjeanroy.dbunit.json.JsonSerializer`): they take
+/// precedence over built-in implementations (see [JsonsFactory]).
 public interface JsonSerializer {
 
 	/// Serialize the given Java object into a JSON string.
 	///
 	/// @param object the object to serialize (may be `null`)
 	/// @return a JSON-formatted string representing the object
+	/// @throws com.github.mjeanroy.dbunit.exception.JsonException If the object cannot be serialized (built-in implementations).
 	String writeToString(Object object);
 }
 

@@ -33,12 +33,11 @@ import java.util.Map;
 ///
 /// This abstract class provides a template implementation for JSON parsing and
 /// serialization operations. It centralizes exception handling by delegating
-/// the actual work to protected abstract methods while ensuring that any
+/// the actual work to package-private abstract methods while ensuring that any
 /// checked or runtime exception is wrapped into a [JsonException].
 ///
-///
 /// Subclasses must implement:
-/// - [#doRead(Reader)] to parse a JSON input stream into a [Map].
+/// - [#doRead(Reader)] to parse a JSON input into a [Map].
 /// - [#doWriteToString(Object)] to serialize an object into its JSON [String] representation.
 ///
 /// Both [#readObject(Reader)] and [#writeToString(Object)] are final
@@ -55,12 +54,12 @@ import java.util.Map;
 /// ```
 ///  class MyJsonParser extends AbstractJsonParser {
 ///    @Override
-///    doRead(Reader reader) throws Exception{
+///    Map<String, Object> doRead(Reader reader) throws Exception {
 ///      // Custom JSON parsing logic
 ///    }
 ///
 ///    @Override
-///    doWriteToString(Object o) throws Exception{
+///    String doWriteToString(Object o) throws Exception {
 ///      // Custom JSON serialization logic
 ///    }
 ///  }
@@ -100,7 +99,6 @@ abstract class AbstractJsonParser implements JsonParser, JsonSerializer {
 	/// Implementations should perform the actual parsing logic in this method.
 	/// Any exception thrown will be caught and wrapped into a [JsonException]
 	/// by the caller.
-	///
 	///
 	/// @param reader the input reader containing JSON content
 	/// @return the parsed JSON object as a [Map]

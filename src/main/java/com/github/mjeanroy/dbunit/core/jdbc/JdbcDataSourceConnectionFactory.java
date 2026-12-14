@@ -31,7 +31,7 @@ import java.sql.Connection;
 import java.util.Objects;
 
 /// Implementation of [JdbcConnectionFactory] to produce instance
-/// of [Connection] from  given [DataSource].
+/// of [Connection] from given [DataSource].
 public class JdbcDataSourceConnectionFactory extends AbstractJdbcConnectionFactory {
 
 	/// Connection DataSource.
@@ -40,6 +40,7 @@ public class JdbcDataSourceConnectionFactory extends AbstractJdbcConnectionFacto
 	/// Create new factory.
 	///
 	/// @param dataSource Connection DataSource.
+	/// @throws NullPointerException If `dataSource` is `null`.
 	public JdbcDataSourceConnectionFactory(DataSource dataSource) {
 		super();
 		this.dataSource = DataSourceProxy.of(dataSource);

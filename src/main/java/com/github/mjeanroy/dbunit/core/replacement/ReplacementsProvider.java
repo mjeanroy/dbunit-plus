@@ -25,6 +25,9 @@
 package com.github.mjeanroy.dbunit.core.replacement;
 
 /// Replacements provider, used to create re-usable replacements objects.
+///
+/// Providers are configured using [com.github.mjeanroy.dbunit.core.annotations.DbUnitReplacements]: implementations
+/// must have a no-argument constructor (that should be public), and are instantiated (and called) once per test class.
 public interface ReplacementsProvider {
 
 	/// Create replacements values.

@@ -45,6 +45,8 @@ import java.util.ServiceLoader;
 /// such as retrieving the first available provider or iterating over all
 /// available implementations.
 ///
+/// Note that providers are looked up using the thread context class loader
+/// (see [ServiceLoader#load(Class)]).
 public final class SPI {
 
 	/// Hidden constructor to prevent instantiation.

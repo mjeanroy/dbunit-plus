@@ -39,23 +39,33 @@ import java.lang.annotation.Target;
 /// This annotation can be applied at different levels to define datasets
 /// globally or locally:
 /// - **Class** – applies to all test methods in the class.
-/// - **Method** – applies only to the annotated test method.
+/// - **Method** – applies only to the annotated test method (and replaces the class
+///   dataset, unless [#inherit()] is set to `true`).
 ///
-/// Multiple datasets can be specified, and they will be loaded in the order
-/// declared. Each entry can be a classpath resource or any location supported
-/// by the underlying DbUnit [org.dbunit.dataset.IDataSet] loader.
+/// Multiple datasets can be specified, and they will be merged in the order
+/// declared. Each entry can be a file or a directory (in which case all
+/// supported dataset files of this directory are loaded), located on the classpath
+/// (default, or using the `classpath:` prefix), on the file system (using the `file:` prefix)
+/// or on a URL (using the `http:` or `https:` prefixes).
+///
+/// Supported dataset file formats are XML (flat XML), JSON, YAML and CSV.
 ///
 /// Example usage:
 ///
 /// ```
-/// class MyTest{
-///   DbUnitRule dbUnitRule = new DbUnitRule(connectionFactory);
+/// @DbUnitDataSet("/dataset/common.xml")
+/// public class MyTest {
+///   @Rule
+///   public DbUnitRule dbUnitRule = new DbUnitRule(connectionFactory);
 ///
-///   void defaultDataSetIsLoaded(){
+///   @Test
+///   public void defaultDataSetIsLoaded() {
 ///     // Uses /dataset/common.xml
 ///   }
 ///
-///   void methodSpecificDataSet(){
+///   @Test
+///   @DbUnitDataSet("/dataset/override/table1.xml")
+///   public void methodSpecificDataSet() {
 ///     // Uses /dataset/override/table1.xml
 ///   }
 /// }
@@ -65,8 +75,12 @@ import java.lang.annotation.Target;
 /// [DataSetProvider] implementations through [#providers()] to
 /// build datasets programmatically.
 ///
-/// Each provider class **must declare a public no-argument constructor**
+/// Each provider class **must declare a no-argument constructor** (that should be public)
 /// so the framework can instantiate it reflectively.
+///
+/// When several sources are defined, the resulting datasets are merged in this order:
+/// datasets from service loader providers, datasets from [#providers()], and finally datasets
+/// from [#value()].
 @Retention(RetentionPolicy.RUNTIME)
 @Inherited
 @Documented
@@ -76,14 +90,14 @@ import java.lang.annotation.Target;
 })
 public @interface DbUnitDataSet {
 
-	/// Path(s) to dataset files to load. These are typically classpath resources
+	/// Path(s) to dataset files (or directories) to load. These are typically classpath resources
 	/// such as `"/dataset/users.xml"`.
 	///
-	/// @return one or more dataset file paths.
+	/// @return dataset file paths.
 	String[] value() default {};
 
 	/// Optional programmatic dataset providers. Each provider must implement
-	/// [DataSetProvider] and have a public no-argument constructor.
+	/// [DataSetProvider] and have a no-argument constructor.
 	///
 	/// @return an array of dataset provider classes.
 	Class<? extends DataSetProvider>[] providers() default {};
@@ -109,11 +123,14 @@ public @interface DbUnitDataSet {
 	/// @return `true` to automatically discover [DataSetProvider] services, `false` to skip service-loader discovery.
 	boolean useServiceLoader() default true;
 
-	/// Indicates whether datasets defined on parent scopes (package or class)
-	/// should be merged with those declared on the current element.
+	/// Indicates whether datasets defined on parent scopes should be merged
+	/// with those declared on the current element.
+	///
+	/// Parent scopes are, for a test method, the test class and, for a test class, its
+	/// superclasses, interfaces, enclosing classes and meta-annotations.
 	///
 	/// When `false` (default), datasets defined here completely replace
-	/// any datasets from superclasses or package-level annotations.
+	/// any datasets from parent scopes.
 	///
 	/// When `true`, datasets from parent annotations are inherited and
 	/// merged with the ones defined here.

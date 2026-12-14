@@ -50,6 +50,10 @@ import static java.util.Collections.unmodifiableList;
 /// ordered list of rows.
 public final class DataSetBuilderTable {
 
+	/// Create builder.
+	///
+	/// @param tableName Table name.
+	/// @return The builder.
 	static Builder builder(String tableName) {
 		return new Builder(tableName);
 	}
@@ -60,6 +64,11 @@ public final class DataSetBuilderTable {
 	/// Table rows.
 	private final List<DataSetBuilderRow> rows;
 
+	/// Create table.
+	///
+	/// @param tableName Table name (trimmed).
+	/// @param rows Table rows.
+	/// @throws NullPointerException If `tableName` is `null` or blank, or if `rows` is `null`.
 	DataSetBuilderTable(String tableName, Collection<DataSetBuilderRow> rows) {
 		this.tableName = notNull(trimToNull(tableName), "Table name must not be empty");
 		this.rows = unmodifiableList(new ArrayList<>(rows));
@@ -107,6 +116,11 @@ public final class DataSetBuilderTable {
 		return rows.stream().filter(predicate).findFirst();
 	}
 
+	/// Create DbUnit table: the columns are the union of the columns of all rows (columns
+	/// missing in a row are set to `null`).
+	///
+	/// @return DbUnit table.
+	/// @throws Exception If the table cannot be created.
 	ITable toITable() throws Exception {
 		Set<String> columnNames = new LinkedHashSet<>();
 		for (DataSetBuilderRow row : rows) {
@@ -130,6 +144,11 @@ public final class DataSetBuilderTable {
 		return table;
 	}
 
+	/// Create a new table containing rows of this table, followed by rows of given table.
+	///
+	/// @param table The table to merge.
+	/// @return The new table.
+	/// @throws IllegalArgumentException If table names are not the same.
 	DataSetBuilderTable merge(DataSetBuilderTable table) {
 		if (!Objects.equals(getTableName(), table.getTableName())) {
 			throw new IllegalArgumentException("Table name mismatch, got '" + getTableName() + "' and '" + table.getTableName() + "'");
@@ -168,32 +187,67 @@ public final class DataSetBuilderTable {
 			.build();
 	}
 
+	/// Mutable builder for [DataSetBuilderTable], used to add rows one by one.
+	///
+	/// Instances can be created using [DataSetBuilder#table(String)].
 	public static final class Builder {
+
+		/// Table name.
 		private final String tableName;
+
+		/// Table rows.
 		private final List<DataSetBuilderRow> rows;
 
+		/// Create builder.
+		///
+		/// @param tableName Table name.
+		/// @throws NullPointerException If `tableName` is `null`.
+		/// @throws IllegalArgumentException If `tableName` is empty.
 		private Builder(String tableName) {
 			this.tableName = notEmpty(tableName, "Table name must not be empty");
 			this.rows = new ArrayList<>();
 		}
 
+		/// Add row.
+		///
+		/// @param row Row to add.
+		/// @return The builder.
 		public Builder row(DataSetBuilderRow row) {
 			this.rows.add(row);
 			return this;
 		}
 
+		/// Add row from given column values.
+		///
+		/// @param value First column value.
+		/// @param others Optional additional values.
+		/// @return The builder.
+		/// @see DataSetBuilder#row(DataSetBuilderRowValue, DataSetBuilderRowValue...)
 		public Builder row(DataSetBuilderRowValue value, DataSetBuilderRowValue... others) {
 			return row(DataSetBuilder.row(value, others));
 		}
 
+		/// Add row from a map of column names to values.
+		///
+		/// @param values Column values.
+		/// @return The builder.
+		/// @see DataSetBuilder#row(Map)
 		public Builder row(Map<String, Object> values) {
 			return row(DataSetBuilder.row(values));
 		}
 
+		/// Add row by introspecting the fields of given object.
+		///
+		/// @param value Object to introspect.
+		/// @return The builder.
+		/// @see DataSetBuilder#rowFromObject(Object)
 		public Builder row(Object value) {
 			return row(DataSetBuilder.rowFromObject(value));
 		}
 
+		/// Build the table.
+		///
+		/// @return The table.
 		public DataSetBuilderTable build() {
 			return new DataSetBuilderTable(tableName, rows);
 		}

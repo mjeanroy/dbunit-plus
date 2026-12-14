@@ -26,7 +26,7 @@ package com.github.mjeanroy.dbunit.exception;
 
 /// Wrap external YAML parsing exception.
 ///
-/// This exception should provide a unique way to handler YAML exception,
+/// This exception should provide a unique way to handle YAML exceptions,
 /// whatever the internal mapper library.
 public class YamlException extends AbstractParserException {
 

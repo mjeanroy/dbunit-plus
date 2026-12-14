@@ -35,7 +35,7 @@ import java.util.List;
 import static java.util.Collections.emptyList;
 
 /// Implementation of [ResourceScanner] scanning a file directory to get the list
-/// of sub-resources (use [File#listFiles()] internally.
+/// of sub-resources (use [File#listFiles()] internally).
 ///
 /// Note that the method [Resource#toFile()] **must** return a
 /// valid [File] instance.

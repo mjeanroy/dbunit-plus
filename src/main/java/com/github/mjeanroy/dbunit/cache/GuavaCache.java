@@ -29,6 +29,8 @@ import com.google.common.cache.LoadingCache;
 
 /// [Cache] implementation using Guava [LoadingCache].
 ///
+/// Entries are never evicted, unless the cache is cleared.
+///
 /// @param <K> Type of keys in the cache.
 /// @param <V> Type of values.
 class GuavaCache<K, V> implements Cache<K, V> {
@@ -63,8 +65,13 @@ class GuavaCache<K, V> implements Cache<K, V> {
 	/// @param <K> Type of keys.
 	/// @param <V> Type of values.
 	private static class GuavaCacheLoaderAdapter<K, V> extends com.google.common.cache.CacheLoader<K, V> {
+
+		/// The adapted loader.
 		private final CacheLoader<K, V> loader;
 
+		/// Create adapter.
+		///
+		/// @param loader The adapted loader.
 		private GuavaCacheLoaderAdapter(CacheLoader<K, V> loader) {
 			this.loader = loader;
 		}

@@ -32,7 +32,7 @@ import java.util.List;
 
 import static java.util.Collections.unmodifiableList;
 
-/// Static [Resource] Utilities.
+/// Static [Resource] utilities.
 final class Resources {
 
 	/// URL protocol for an entry from a jar file: "jar".
@@ -50,7 +50,7 @@ final class Resources {
 	/// URL protocol for a file in the file system: "file".
 	private static final String URL_PROTOCOL_FILE = "file";
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private Resources() {
 	}
 
@@ -59,7 +59,7 @@ final class Resources {
 	/// - If sub-resource is a directory, this directory is also scanned.
 	///
 	/// @param resource The resource to scan.
-	/// @return The list of sub-resources.
+	/// @return The list of sub-resources (directories are not included).
 	static List<Resource> scanRecursively(Resource resource) {
 		List<Resource> resources = new LinkedList<>();
 

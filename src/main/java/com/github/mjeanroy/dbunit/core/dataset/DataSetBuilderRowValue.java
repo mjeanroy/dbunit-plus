@@ -45,6 +45,10 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 import static com.github.mjeanroy.dbunit.commons.lang.Strings.trimToNull;
 
 /// Immutable value object representing a single column name and its value.
+///
+/// Getters convert the value to the requested type when possible: numeric getters accept any
+/// [Number] value (with possible narrowing or loss of precision), [#getString()] accepts any value
+/// (using its `toString` representation), and other getters require a value of the exact type.
 public final class DataSetBuilderRowValue {
 
 	/// The column name.
@@ -54,9 +58,15 @@ public final class DataSetBuilderRowValue {
 	private final Object value;
 
 	/// A binder used to serialize input value to a value
-	/// supported by DBUnit [org.dbunit.dataset.Column].
+	/// supported by DbUnit [org.dbunit.dataset.Column].
 	private final Binder<?, ?> binder;
 
+	/// Create value.
+	///
+	/// @param columnName Column name (trimmed).
+	/// @param value Column value, may be `null`.
+	/// @param binder Binder used to convert value to a value supported by DbUnit.
+	/// @throws NullPointerException If `columnName` is `null` or blank, or if `binder` is `null`.
 	DataSetBuilderRowValue(String columnName, Object value, Binder<?, ?> binder) {
 		this.columnName = notNull(trimToNull(columnName), "Column name must not be empty");
 		this.binder = notNull(binder, "Binder must not be null");
@@ -77,7 +87,7 @@ public final class DataSetBuilderRowValue {
 		return value;
 	}
 
-	/// Get value to bind to DBUnit [org.dbunit.dataset.Column].
+	/// Get value to bind to DbUnit [org.dbunit.dataset.Column].
 	///
 	/// @return Value to bind to (may be `null`).
 	@SuppressWarnings("unchecked")
@@ -88,7 +98,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [Short] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Short].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [Short].
 	public Short getShort() {
 		Number nb = getValueAs(Number.class);
 		return nb == null ? null : nb.shortValue();
@@ -97,7 +107,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [Integer] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Integer].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [Integer].
 	public Integer getInteger() {
 		Number nb = getValueAs(Number.class);
 		return nb == null ? null : nb.intValue();
@@ -106,7 +116,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [Long] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Long].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [Long].
 	public Long getLong() {
 		Number nb = getValueAs(Number.class);
 		return nb == null ? null : nb.longValue();
@@ -115,7 +125,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [Float] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Float].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [Float].
 	public Float getFloat() {
 		Number nb = getValueAs(Number.class);
 		return nb == null ? null : nb.floatValue();
@@ -124,7 +134,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [Double] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Double].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [Double].
 	public Double getDouble() {
 		Number nb = getValueAs(Number.class);
 		return nb == null ? null : nb.doubleValue();
@@ -133,24 +143,23 @@ public final class DataSetBuilderRowValue {
 	/// Get [Boolean] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Boolean].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [Boolean].
 	public Boolean getBoolean() {
 		return getValueAs(Boolean.class);
 	}
 
-	/// Get [String] value.
+	/// Get [String] value, i.e. the `toString` representation of the value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [String].
 	public String getString() {
 		Object o = getValueAs(Object.class);
 		return o == null ? null : o.toString();
 	}
 
-	/// Get [BigInteger] value.
+	/// Get [BigInteger] value (note that non-[BigInteger] numbers are converted using their `long` value).
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [BigInteger].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [BigInteger].
 	public BigInteger getBigInteger() {
 		Number nb = getValueAs(Number.class);
 
@@ -165,10 +174,10 @@ public final class DataSetBuilderRowValue {
 		return BigInteger.valueOf(nb.longValue());
 	}
 
-	/// Get [BigDecimal] value.
+	/// Get [BigDecimal] value (note that non-[BigDecimal] numbers are converted using their `double` value).
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [BigDecimal].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [BigDecimal].
 	public BigDecimal getBigDecimal() {
 		Number nb = getValueAs(Number.class);
 
@@ -186,7 +195,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [Date] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Date].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [Date].
 	public Date getDate() {
 		return getValueAs(Date.class);
 	}
@@ -194,7 +203,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [OffsetDateTime] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Date].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [OffsetDateTime].
 	public OffsetDateTime getOffsetDateTime() {
 		return getValueAs(OffsetDateTime.class);
 	}
@@ -202,7 +211,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [LocalDateTime] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Date].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [LocalDateTime].
 	public LocalDateTime getLocalDateTime() {
 		return getValueAs(LocalDateTime.class);
 	}
@@ -210,7 +219,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [ZonedDateTime] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Date].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [ZonedDateTime].
 	public ZonedDateTime getZonedDateTime() {
 		return getValueAs(ZonedDateTime.class);
 	}
@@ -218,7 +227,7 @@ public final class DataSetBuilderRowValue {
 	/// Get [LocalDate] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [Date].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [LocalDate].
 	public LocalDate getLocalDate() {
 		return getValueAs(LocalDate.class);
 	}
@@ -226,11 +235,17 @@ public final class DataSetBuilderRowValue {
 	/// Get [UUID] value.
 	///
 	/// @return Value (may be `null`).
-	/// @throws UnsupportedOperationException If current value cannot be casted as [UUID].
+	/// @throws UnsupportedOperationException If current value cannot be converted to [UUID].
 	public UUID getUUID() {
 		return getValueAs(UUID.class);
 	}
 
+	/// Get value as an instance of given class.
+	///
+	/// @param klass Expected class.
+	/// @param <T> Expected type.
+	/// @return Value (may be `null`).
+	/// @throws UnsupportedOperationException If value is not an instance of `klass`.
 	@SuppressWarnings("unchecked")
 	private <T> T getValueAs(Class<T> klass) {
 		if (value == null) {
@@ -277,10 +292,20 @@ public final class DataSetBuilderRowValue {
 			.build();
 	}
 
+	/// Binder, used to convert a value to a value supported by DbUnit.
+	///
+	/// @param <T> Type of input values.
+	/// @param <U> Type of output values.
 	interface Binder<T, U> {
+
+		/// Convert given value.
+		///
+		/// @param input Input value.
+		/// @return Output value.
 		U bindTo(T input);
 	}
 
+	/// Binder returning input value unchanged.
 	private static final class IdentityBinder implements Binder<Object, Object> {
 		@Override
 		public Object bindTo(Object input) {
@@ -293,6 +318,7 @@ public final class DataSetBuilderRowValue {
 		}
 	}
 
+	/// Binder converting [OffsetDateTime] to [Date].
 	private static final class OffsetDateTimeBinder implements Binder<OffsetDateTime, Date> {
 		@Override
 		public Date bindTo(OffsetDateTime input) {
@@ -310,6 +336,7 @@ public final class DataSetBuilderRowValue {
 		}
 	}
 
+	/// Binder converting [LocalDateTime] to [Date], using the system default time zone.
 	private static final class LocalDateTimeBinder implements Binder<LocalDateTime, Date> {
 		@Override
 		public Date bindTo(LocalDateTime input) {
@@ -328,6 +355,7 @@ public final class DataSetBuilderRowValue {
 		}
 	}
 
+	/// Binder converting [ZonedDateTime] to [Date].
 	private static final class ZonedDateTimeBinder implements Binder<ZonedDateTime, Date> {
 		@Override
 		public Date bindTo(ZonedDateTime input) {
@@ -346,6 +374,7 @@ public final class DataSetBuilderRowValue {
 		}
 	}
 
+	/// Binder converting [LocalDate] to [Date] (at start of day), using the system default time zone.
 	private static final class LocalDateBinder implements Binder<LocalDate, Date> {
 		@Override
 		public Date bindTo(LocalDate input) {
@@ -364,6 +393,7 @@ public final class DataSetBuilderRowValue {
 		}
 	}
 
+	/// Binder serializing any value to a JSON string.
 	private static final class JsonBinder implements Binder<Object, String> {
 		@Override
 		public String bindTo(Object input) {
@@ -382,13 +412,20 @@ public final class DataSetBuilderRowValue {
 		}
 	}
 
+	/// Identity binder instance.
 	private static final Binder<Object, Object> IDENTITY_BINDER = new IdentityBinder();
+	/// [OffsetDateTime] binder instance.
 	private static final Binder<OffsetDateTime, Date> OFFSET_DATE_TIME_BINDER = new OffsetDateTimeBinder();
+	/// [LocalDateTime] binder instance.
 	private static final Binder<LocalDateTime, Date> LOCALE_DATE_TIME_BINDER = new LocalDateTimeBinder();
+	/// [ZonedDateTime] binder instance.
 	private static final Binder<ZonedDateTime, Date> ZONED_DATE_TIME_BINDER = new ZonedDateTimeBinder();
+	/// [LocalDate] binder instance.
 	private static final Binder<LocalDate, Date> LOCALE_DATE_BINDER = new LocalDateBinder();
+	/// JSON binder instance.
 	private static final Binder<Object, String> JSON_BINDER = new JsonBinder();
 
+	/// Binders, indexed by value type.
 	private static final Map<Class<?>, Binder<?, ?>> binders;
 	static {
 		binders = new HashMap<>();
@@ -414,6 +451,11 @@ public final class DataSetBuilderRowValue {
 		binders.put(LocalDate.class, LOCALE_DATE_BINDER);
 	}
 
+	/// Get binder associated with given value type.
+	///
+	/// @param value Value.
+	/// @return The binder.
+	/// @throws UnsupportedOperationException If value type is not supported.
 	static Binder<?, ?> binder(Object value) {
 		if (value == null) {
 			return IDENTITY_BINDER;
@@ -428,6 +470,9 @@ public final class DataSetBuilderRowValue {
 		);
 	}
 
+	/// Get JSON binder.
+	///
+	/// @return JSON binder.
 	static Binder<?, ?> jsonBinder() {
 		return JSON_BINDER;
 	}

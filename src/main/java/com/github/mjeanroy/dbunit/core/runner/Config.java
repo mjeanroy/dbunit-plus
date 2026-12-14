@@ -36,11 +36,13 @@ import java.util.Objects;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.unmodifiableList;
 
+/// DbUnit configuration, as defined by [com.github.mjeanroy.dbunit.core.annotations.DbUnitConfig].
 final class Config {
-	/// Database schema to use with [org.dbunit.database.DatabaseConnection]
+
+	/// Database schema to use with [org.dbunit.database.DatabaseConnection], may be `null`.
 	private final String schema;
 
-	/// DBUnit interceptors.
+	/// DbUnit interceptors.
 	private final List<DbUnitConfigInterceptor> interceptors;
 
 	/// List of foreign key managers that will be called:
@@ -48,10 +50,18 @@ final class Config {
 	/// - After the setup/teardown operations.
 	private final List<JdbcForeignKeyManager> fkManagers;
 
+	/// Create configuration, without schema and foreign key managers.
+	///
+	/// @param interceptors DbUnit interceptors.
 	Config(List<DbUnitConfigInterceptor> interceptors) {
 		this(null, interceptors, emptyList());
 	}
 
+	/// Create configuration.
+	///
+	/// @param schema Database schema (trimmed, blank values are converted to `null`).
+	/// @param interceptors DbUnit interceptors.
+	/// @param fkManagers Foreign key managers.
 	Config(
 		String schema,
 		List<DbUnitConfigInterceptor> interceptors,

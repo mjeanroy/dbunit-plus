@@ -32,20 +32,24 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
-/// Static IO Utilities.
+/// Static IO utilities, should only be used internally.
 public final class Io {
 
+	/// Class logger.
 	private static final Logger log = Loggers.getLogger(Io.class);
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private Io() {
 	}
 
-	/// Read `reader` instance line by line and execute `visitor` for
-	/// each line.
+	/// Read `stream` line by line and execute `visitor` for each line.
 	///
-	/// @param stream Reader instance.
-	/// @param visitor Visitor, used to handle line.
+	/// Note that:
+	/// - The stream is read using the platform default charset.
+	/// - The stream is closed once it has been fully read (or if an error occurred).
+	///
+	/// @param stream Input stream.
+	/// @param visitor Visitor, used to handle each line.
 	/// @throws IOException If an error occurred while reading a line.
 	public static void readLines(InputStream stream, ReaderVisitor visitor) throws IOException {
 		try (

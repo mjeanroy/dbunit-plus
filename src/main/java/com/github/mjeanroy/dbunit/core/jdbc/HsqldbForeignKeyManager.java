@@ -27,10 +27,13 @@ package com.github.mjeanroy.dbunit.core.jdbc;
 import java.sql.Connection;
 
 /// Implementation of [JdbcForeignKeyManager] for HSQLDB DBMS.
+///
+/// Foreign keys are introspected using the standard `INFORMATION_SCHEMA`, dropped when disabled, and
+/// re-created when enabled (see [InformationSchemaForeignKeyManager]).
 public final class HsqldbForeignKeyManager implements JdbcForeignKeyManager {
 
-	// HSQLDB supports the `INFORMATION_SCHEMA` standard, we can just re-use it
-	// to introspect foreign keys.
+	/// The internal manager: HSQLDB supports the `INFORMATION_SCHEMA` standard, we can just re-use it
+	/// to introspect foreign keys.
 	private final InformationSchemaForeignKeyManager fkManager;
 
 	/// Create FK Manager.

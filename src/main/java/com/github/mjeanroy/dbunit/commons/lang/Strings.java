@@ -31,12 +31,13 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/// Static Strings Utilities.
+/// Static string utilities, should only be used internally.
 public final class Strings {
 
+	/// Class logger.
 	private static final Logger log = Loggers.getLogger(Strings.class);
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private Strings() {
 	}
 
@@ -50,7 +51,7 @@ public final class Strings {
 	/// **Examples**
 	/// - `"firstName"` → `"first_name"`
 	/// - `"UserID"` → `"user_i_d"`
-	///  `"already_snake"` → `"already_snake"`
+	/// - `"already_snake"` → `"already_snake"`
 	/// - `""` → `""`
 	/// - `null` → `null`
 	///
@@ -75,7 +76,7 @@ public final class Strings {
 		return sb.toString();
 	}
 
-	/// Check if string is not empty (i.e not `null` and contains characters).
+	/// Check if string is not empty (i.e. not `null` and contains at least one character).
 	///
 	/// @param value The string value.
 	/// @return `true` if `value` is not `null` and not empty, `false` otherwise.
@@ -83,7 +84,7 @@ public final class Strings {
 		return value != null && !value.isEmpty();
 	}
 
-	/// Check if string is empty (i.e `null` or an empty string).
+	/// Check if string is empty (i.e. `null` or an empty string).
 	///
 	/// @param value The string value.
 	/// @return `true` if `value` is `null` or empty, `false` otherwise.
@@ -91,10 +92,10 @@ public final class Strings {
 		return value == null || value.isEmpty();
 	}
 
-	/// Check if string is blank (i.e not `null`, empty or contains only whitespace characters).
+	/// Check if string is blank (i.e. `null`, empty or containing only whitespace characters).
 	///
 	/// @param value The string value.
-	/// @return `true` if `value` is blank, `false` otherwise.
+	/// @return `true` if `value` is `null`, empty or blank, `false` otherwise.
 	public static boolean isBlank(String value) {
 		if (isEmpty(value)) {
 			return true;
@@ -109,28 +110,32 @@ public final class Strings {
 		return true;
 	}
 
-	/// Trim given input and returns `null` if trimmed input is empty.
+	/// Trim given input and return `null` if trimmed input is empty.
 	///
 	/// @param input Input.
-	/// @return Trimmed input, or `null`.
+	/// @return Trimmed input, or `null` if `input` is `null` or contains only whitespace characters.
 	public static String trimToNull(String input) {
 		String trimmedInput = trim(input);
 		return isEmpty(trimmedInput) ? null : trimmedInput;
 	}
 
-	/// Turn given input to its lowercase version.
+	/// Turn given input to its lowercase version (using the default locale).
 	///
 	/// @param input Input.
-	/// @return Lowercased input, or `null`.
+	/// @return Lowercased input, or `null` if `input` is `null`.
 	public static String toLower(String input) {
 		return input == null ? null : input.toLowerCase();
 	}
 
+	/// Trim given input, handling `null` value.
+	///
+	/// @param input Input.
+	/// @return Trimmed input, or `null` if `input` is `null`.
 	private static String trim(String input) {
 		return input == null ? null : input.trim();
 	}
 
-	/// Substitute given input using given context.
+	/// Substitute placeholders in given input using given context.
 	///
 	/// For example, suppose:
 	/// - `prefix = "["`
@@ -138,15 +143,19 @@ public final class Strings {
 	///
 	/// And given input: `"Hello [name]"`.
 	///
-	/// The `"name"` placeholder will be replaced using given context:
-	/// - If `"name"` is available in given context, value will be used.
-	/// - Otherwise, the empty string will be used as context value.
+	/// The `"name"` placeholder (trimmed) will be replaced using given context:
+	/// - If `"name"` is available in given context, its value will be used.
+	/// - Otherwise, a warning is logged and the empty string is used as the replacement value.
+	///
+	/// Note that placeholder matching is greedy: everything between the first `prefix` and the
+	/// last `suffix` on the input is considered as the placeholder name.
 	///
 	/// @param input Input.
 	/// @param prefix Placeholder prefix.
 	/// @param suffix Placeholder suffix.
 	/// @param variables Context.
-	/// @return The substituted value.
+	/// @return The substituted value (`input` is returned unchanged if it is `null` or empty).
+	/// @throws IllegalArgumentException If `prefix` or `suffix` is blank.
 	public static String substitute(String input, String prefix, String suffix, Map<String, String> variables) {
 		if (isEmpty(input)) {
 			return input;

@@ -38,15 +38,19 @@ import java.util.logging.Logger;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
 /// Wrapper for [DataSource], that allows to add some logs when a new connection is created.
+///
+/// Created connections are also wrapped into a [ConnectionProxy].
 final class DataSourceProxy implements DataSource {
 
+	/// Class logger.
 	private static final com.github.mjeanroy.dbunit.loggers.Logger log = Loggers.getLogger(DataSourceProxy.class);
 
-	/// Returns given `dataSource` if it is already a proxy, otherwise
-	/// wrap it in a proxy and returns the new proxy instance.
+	/// Return given `dataSource` if it is already a proxy, otherwise
+	/// wrap it in a proxy and return the new proxy instance.
 	///
 	/// @param dataSource Datasource.
 	/// @return The proxied datasource.
+	/// @throws NullPointerException If `dataSource` is `null`.
 	static DataSourceProxy of(DataSource dataSource) {
 		if (dataSource instanceof DataSourceProxy) {
 			return (DataSourceProxy) dataSource;
@@ -55,7 +59,7 @@ final class DataSourceProxy implements DataSource {
 		return new DataSourceProxy(dataSource);
 	}
 
-	/// The internal datasource.s
+	/// The internal datasource.
 	private final DataSource dataSource;
 
 	/// Create the delegated datasource.

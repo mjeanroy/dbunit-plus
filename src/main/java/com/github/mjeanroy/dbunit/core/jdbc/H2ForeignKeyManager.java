@@ -27,10 +27,13 @@ package com.github.mjeanroy.dbunit.core.jdbc;
 import java.sql.Connection;
 
 /// Implementation of [JdbcForeignKeyManager] for H2 DBMS.
+///
+/// Foreign keys are introspected using the standard `INFORMATION_SCHEMA`, dropped when disabled, and
+/// re-created when enabled (see [InformationSchemaForeignKeyManager]).
 public final class H2ForeignKeyManager implements JdbcForeignKeyManager {
 
-	// H2 supports the `INFORMATION_SCHEMA` standard, we can just re-use it
-	// to introspect foreign keys.
+	/// The internal manager: H2 supports the `INFORMATION_SCHEMA` standard, we can just re-use it
+	/// to introspect foreign keys.
 	private final InformationSchemaForeignKeyManager fkManager;
 
 	/// Create FK Manager.

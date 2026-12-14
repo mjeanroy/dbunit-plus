@@ -26,11 +26,13 @@ package com.github.mjeanroy.dbunit.core.replacement;
 
 import java.util.Date;
 
-/// A [ReplacementsProvider] that will map following values to the current date:
+/// A [ReplacementsProvider] that will map following values to the current date and time (i.e. `new Date()`):
 /// - `current_timestamp`
 /// - `CURRENT_TIMESTAMP`
 /// - `current_timestamp()`
 /// - `CURRENT_TIMESTAMP()`
+///
+/// Note that replacement values are computed when the test class is initialized (not before each test).
 public class CurrentTimestampValueReplacementsProvider implements ReplacementsProvider {
 
 	/// Create provider.

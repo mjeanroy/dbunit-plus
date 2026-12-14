@@ -37,7 +37,8 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
 /// Function to execute SQL scripts against SQL connection.
 ///
-/// If an [SQLException] occurs, it will be wrapped into an instance
+/// Each script is executed using a new connection (all queries of a script being executed in a single
+/// batch statement). If an [SQLException] occurs, it will be wrapped into an instance
 /// of [DbUnitException] exception.
 class SqlScriptExecutor {
 
@@ -55,6 +56,11 @@ class SqlScriptExecutor {
 		this.factory = notNull(factory, "JDBC Connection Factory must not be null");
 	}
 
+	/// Execute given SQL script.
+	///
+	/// @param script The SQL script.
+	/// @throws DbUnitException If an error occurred while closing the connection.
+	/// @throws com.github.mjeanroy.dbunit.exception.JdbcException If an error occurred while executing queries.
 	void execute(SqlScript script) {
 		try (Connection connection = factory.getConnection()) {
 			executeQueries(connection, script.getQueries());

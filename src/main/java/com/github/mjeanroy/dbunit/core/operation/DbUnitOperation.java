@@ -26,38 +26,49 @@ package com.github.mjeanroy.dbunit.core.operation;
 
 import org.dbunit.operation.DatabaseOperation;
 
-/// Set of [DatabaseOperation] supported out of the box.
+/// Set of DbUnit [DatabaseOperation] supported out of the box, that can be used with
+/// [com.github.mjeanroy.dbunit.core.annotations.DbUnitSetup] and
+/// [com.github.mjeanroy.dbunit.core.annotations.DbUnitTearDown].
 public enum DbUnitOperation {
 
-	/// No Op.
+	/// No operation: database is left untouched.
+	///
 	/// @see DatabaseOperation#NONE
 	NONE(DatabaseOperation.NONE),
 
-	/// Clean database before inserting dataset.
+	/// Deletes all rows of tables present in the dataset, then inserts the dataset contents.
+	///
 	/// @see DatabaseOperation#CLEAN_INSERT
 	CLEAN_INSERT(DatabaseOperation.CLEAN_INSERT),
 
-	/// Deletes only the dataset contents from the database
+	/// Deletes only the dataset contents from the database (rows are matched using primary keys).
+	///
 	/// @see DatabaseOperation#DELETE
 	DELETE(DatabaseOperation.DELETE),
 
-	/// Deletes all rows of tables present in the specified dataset
+	/// Deletes all rows of tables present in the specified dataset.
+	///
 	/// @see DatabaseOperation#DELETE_ALL
 	DELETE_ALL(DatabaseOperation.DELETE_ALL),
 
 	/// Inserts the dataset contents into the database.
+	///
 	/// @see DatabaseOperation#INSERT
 	INSERT(DatabaseOperation.INSERT),
 
-	/// Truncate tables present in the specified dataset.
+	/// Truncates tables present in the specified dataset.
+	///
 	/// @see DatabaseOperation#TRUNCATE_TABLE
 	TRUNCATE_TABLE(DatabaseOperation.TRUNCATE_TABLE),
 
-	/// This operation literally refreshes dataset contents into the database.
+	/// Refreshes dataset contents into the database: existing rows are updated and
+	/// missing rows are inserted (rows not present in the dataset are left untouched).
+	///
 	/// @see DatabaseOperation#REFRESH
 	REFRESH(DatabaseOperation.REFRESH),
 
-	/// Updates the database from the dataset contents.
+	/// Updates the database from the dataset contents (rows are matched using primary keys).
+	///
 	/// @see DatabaseOperation#UPDATE
 	UPDATE(DatabaseOperation.UPDATE);
 
@@ -71,7 +82,7 @@ public enum DbUnitOperation {
 		this.operation = operation;
 	}
 
-	/// Get DBUnit [DatabaseOperation] to execute.
+	/// Get DbUnit [DatabaseOperation] to execute.
 	///
 	/// @return Operation to execute.
 	public DatabaseOperation getOperation() {

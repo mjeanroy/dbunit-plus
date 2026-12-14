@@ -45,13 +45,13 @@ import static java.util.Collections.unmodifiableList;
 /// - The list of configuration interceptors.
 final class DbUnitClassContext {
 
-	/// The default dataset (may be overloaded by method), may be `null`.
+	/// The default dataset (may be overridden by method), may be `null`.
 	private final IDataSet dataSet;
 
-	/// Global DBUnit configuration.
+	/// Global DbUnit configuration.
 	private final Config config;
 
-	/// The JDBC Connection factory.
+	/// The JDBC Connection factory (from [com.github.mjeanroy.dbunit.core.annotations.DbUnitConnection]), may be `null`.
 	private final JdbcConnectionFactory connectionFactory;
 
 	/// The list of initialization scripts to run.
@@ -65,11 +65,12 @@ final class DbUnitClassContext {
 
 	/// Create the class context.
 	///
+	/// @param config The DbUnit configuration.
 	/// @param dataSet The class dataset (may be `null`).
-	/// @param connectionFactory The custom JDBC connection factory.
+	/// @param connectionFactory The custom JDBC connection factory (may be `null`).
 	/// @param initScripts The list of initialization scripts to run.
 	/// @param liquibaseChangeLogs The liquibase changelogs.
-	/// @param replacements The list of replacement value.
+	/// @param replacements The list of replacement values.
 	DbUnitClassContext(
 		Config config,
 		IDataSet dataSet,
@@ -86,6 +87,9 @@ final class DbUnitClassContext {
 		this.replacements = unmodifiableList(new ArrayList<>(replacements));
 	}
 
+	/// Get [#config]
+	///
+	/// @return Returns [#config]
 	Config getConfig() {
 		return config;
 	}
@@ -125,16 +129,16 @@ final class DbUnitClassContext {
 		return replacements;
 	}
 
-	/// Get database schema to use with [org.dbunit.database.DatabaseConnection]
+	/// Get database schema to use with [org.dbunit.database.DatabaseConnection].
 	///
 	/// @return Database schema.
 	String getSchema() {
 		return config.getSchema();
 	}
 
-	/// Get DBUnit interceptors.
+	/// Get DbUnit interceptors.
 	///
-	/// @return DBUnit interceptors.
+	/// @return DbUnit interceptors.
 	List<DbUnitConfigInterceptor> getInterceptors() {
 		return config.getInterceptors();
 	}

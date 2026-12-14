@@ -37,13 +37,21 @@ import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
 import static java.util.Collections.singletonList;
 
 /// Implementation of [JdbcForeignKeyManager] for Postgres DBMS.
+///
+/// Foreign keys are dropped when disabled, and re-created (using their definition, as returned by
+/// `pg_get_constraintdef`) when enabled.
 public final class PostgresForeignKeyManager extends AbstractJdbcDropCreateForeignKeyManager<PostgresForeignKeyManager.ForeignKey> {
 
+	/// Name of the column containing the schema (namespace) name.
 	private static final String C_NSPNAME = "nspname";
+	/// Name of the column containing the table (relation) name.
 	private static final String C_RELNAME = "relname";
+	/// Name of the column containing the constraint name.
 	private static final String C_CONNAME = "conname";
+	/// Name of the column containing the constraint definition.
 	private static final String C_CONSTRAINT_DEF = "constraintdef";
 
+	/// Function used to map introspection query results.
 	private static final ForeignKeyMapFunction mapFunction = new ForeignKeyMapFunction();
 
 	/// Create FK Manager.
@@ -108,12 +116,25 @@ public final class PostgresForeignKeyManager extends AbstractJdbcDropCreateForei
 		);
 	}
 
+	/// Introspected foreign key.
 	static final class ForeignKey {
+		/// The schema (namespace) name.
 		private final String nspname;
+		/// The table (relation) name.
 		private final String relname;
+		/// The constraint name.
 		private final String connname;
+		/// The constraint definition (as returned by `pg_get_constraintdef`).
 		private final String constraintdef;
 
+		/// Create foreign key.
+		///
+		/// @param nspname The schema (namespace) name.
+		/// @param relname The table (relation) name.
+		/// @param connname The constraint name.
+		/// @param constraintdef The constraint definition.
+		/// @throws NullPointerException If one parameter is `null`.
+		/// @throws IllegalArgumentException If one parameter is empty.
 		private ForeignKey(
 			String nspname,
 			String relname,
@@ -159,8 +180,10 @@ public final class PostgresForeignKeyManager extends AbstractJdbcDropCreateForei
 		}
 	}
 
+	/// Function mapping introspection query results to [ForeignKey].
 	private static final class ForeignKeyMapFunction implements ResultSetMapFunction<ForeignKey> {
 
+		/// Create function.
 		private ForeignKeyMapFunction() {
 		}
 

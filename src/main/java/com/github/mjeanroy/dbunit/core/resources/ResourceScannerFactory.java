@@ -27,7 +27,7 @@ package com.github.mjeanroy.dbunit.core.resources;
 /// Static factories for [ResourceScanner].
 final class ResourceScannerFactory {
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private ResourceScannerFactory() {
 	}
 

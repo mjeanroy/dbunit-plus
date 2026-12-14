@@ -51,8 +51,10 @@ import static com.github.mjeanroy.dbunit.commons.lang.Strings.isEmpty;
 import static com.github.mjeanroy.dbunit.exception.ResourceNotValidException.invalidJarException;
 import static java.util.Collections.unmodifiableSet;
 
-/// Implementation of [ResourceScanner] scanning JAR entry to get the list
-/// of sub-resources.
+/// Implementation of [ResourceScanner] scanning JAR entries to get the list
+/// of sub-resources (direct children only).
+///
+/// JAR entries are cached, so each JAR file is read only once.
 ///
 /// Note that the method [Resource#getPath()] must return a resource that resides in a JAR file.
 /// For example:
@@ -139,7 +141,7 @@ class JarResourceScanner extends AbstractResourceScanner {
 		return resources;
 	}
 
-	/// The goal of this task is to scan all JAR entries and returns
+	/// The goal of this task is to scan all JAR entries and return
 	/// a [Set] of all entries.
 	private static class JarScanTask implements CacheLoader<String, Set<String>> {
 

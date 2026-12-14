@@ -35,7 +35,6 @@ import java.util.Map;
 /// [YAMLMapper]. The YAML content is converted into
 /// a `Map<String, Object>` representing the root YAML mapping.
 ///
-///
 /// This implementation is thread-safe since it relies on a single shared
 /// [YAMLMapper] instance and exposes a singleton instance via
 /// [#getInstance()].
@@ -48,12 +47,14 @@ class Jackson3YamlParser extends AbstractYamlParser implements YamlParser {
 		return Holder.INSTANCE;
 	}
 
-	/// [YAMLMapper] instance configured.
+	/// [YAMLMapper] instance used to deserialize YAML content.
 	private final YAMLMapper yamlMapper;
 
 	/// Create a new [Jackson3YamlParser].
 	///
 	/// Constructor is private to enforce singleton usage.
+	///
+	/// @param yamlMapper The [YAMLMapper] to use.
 	private Jackson3YamlParser(YAMLMapper yamlMapper) {
 		this.yamlMapper = yamlMapper;
 	}
@@ -64,7 +65,9 @@ class Jackson3YamlParser extends AbstractYamlParser implements YamlParser {
 		return (Map<String, Object>) yamlMapper.readValue(reader, Map.class);
 	}
 
+	/// Lazy holder of the singleton instance (initialized on first access).
 	private static final class Holder {
+		/// The singleton instance.
 		private static final Jackson3YamlParser INSTANCE = new Jackson3YamlParser(
 			YAMLMapper.builder()
 				.findAndAddModules()

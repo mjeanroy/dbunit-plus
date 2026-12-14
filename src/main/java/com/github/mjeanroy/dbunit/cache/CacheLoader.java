@@ -27,15 +27,16 @@ package com.github.mjeanroy.dbunit.cache;
 /// Cache loader: the role of a loader is to compute the value
 /// to store in a cache.
 ///
-/// @param <K> Type of entry.
-/// @param <V> Type of value.
+/// @param <K> Type of keys.
+/// @param <V> Type of values.
 public interface CacheLoader<K, V> {
 
-	/// Compute value to store in a cache.
-	/// Implementations should not allow `null` values.
+	/// Compute the value to store in a cache.
 	///
-	/// @param key Cache entry.
-	/// @return Cache value.
+	/// Implementations must not return `null`.
+	///
+	/// @param key Cache key.
+	/// @return Cache value, never `null`.
 	/// @throws Exception If an error occurred during computation.
 	V load(K key) throws Exception;
 }

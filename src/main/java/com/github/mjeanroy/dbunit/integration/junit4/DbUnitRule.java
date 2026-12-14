@@ -37,10 +37,18 @@ import javax.sql.DataSource;
 import java.lang.reflect.Method;
 import java.sql.Connection;
 
-/// JUnit Rule to setup DbUnit database for each tests.
+/// JUnit 4 Rule to setup DbUnit database for each test.
+///
+/// For each test, this rule:
+/// - Creates a new [DbUnitRunner] (so SQL initialization scripts and liquibase changelogs, if any, are executed).
+/// - Loads the dataset and executes the setup operation before the test.
+/// - Executes the tear down operation after the test (even if the test failed).
+///
+/// This rule should be used with the [org.junit.Rule] annotation.
 public class DbUnitRule implements TestRule {
 
-	/// Factory to create instance of [Connection] for each test.
+	/// Factory to create instance of [Connection] for each test, may be `null` (in this case, it
+	/// is extracted from the test class annotations).
 	private final JdbcConnectionFactory connectionFactory;
 
 	/// Create rule using [JdbcConfiguration] instance.
@@ -52,7 +60,7 @@ public class DbUnitRule implements TestRule {
 
 	/// Create rule using [JdbcConnectionFactory] to create SQL Connection.
 	///
-	/// @param factory JDBC Configuration.
+	/// @param factory JDBC Connection factory.
 	public DbUnitRule(JdbcConnectionFactory factory) {
 		this.connectionFactory = factory;
 	}
@@ -64,7 +72,8 @@ public class DbUnitRule implements TestRule {
 		this(new JdbcDataSourceConnectionFactory(dataSource));
 	}
 
-	/// Create rule, extract [JdbcConnectionFactory] from test class annotations.
+	/// Create rule, extract [JdbcConnectionFactory] from test class annotations (the test class must be annotated
+	/// with [com.github.mjeanroy.dbunit.core.annotations.DbUnitConnection]).
 	public DbUnitRule() {
 		this.connectionFactory = null;
 	}

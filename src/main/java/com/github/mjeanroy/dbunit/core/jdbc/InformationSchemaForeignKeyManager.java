@@ -36,22 +36,40 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notEmpty;
 import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
 import static java.util.Collections.singletonList;
 
-/// Implementation of [JdbcForeignKeyManager] for database implementing the standard `INFORMATION_SCHEMA` system
+/// Implementation of [JdbcForeignKeyManager] for databases implementing the standard `INFORMATION_SCHEMA` system
 /// used to introspect database.
+///
+/// Foreign keys are dropped when disabled, and re-created (with the same columns, references, update/delete rules
+/// and deferrability) when enabled.
+///
+/// Note that the introspection query uses the `GROUP_CONCAT` aggregate function, which is not part of the SQL
+/// standard (it is supported by H2 and HSQLDB, for example).
 public final class InformationSchemaForeignKeyManager extends AbstractJdbcDropCreateForeignKeyManager<InformationSchemaForeignKeyManager.ForeignKeyConstraint> {
 
+	/// Name of the column containing the constraint schema.
 	private static final String C_CONSTRAINT_SCHEMA = "CONSTRAINT_SCHEMA";
+	/// Name of the column containing the constraint name.
 	private static final String C_CONSTRAINT_NAME = "CONSTRAINT_NAME";
+	/// Name of the column containing the table schema.
 	private static final String C_TABLE_SCHEMA = "TABLE_SCHEMA";
+	/// Name of the column containing the table name.
 	private static final String C_TABLE_NAME = "TABLE_NAME";
+	/// Name of the column containing the (comma-separated) table columns.
 	private static final String C_TABLE_COLUMNS = "TABLE_COLUMNS";
+	/// Name of the column containing the referenced table schema.
 	private static final String C_REFERENCED_TABLE_SCHEMA = "REFERENCED_TABLE_SCHEMA";
+	/// Name of the column containing the referenced table name.
 	private static final String C_REFERENCED_TABLE_NAME = "REFERENCED_TABLE_NAME";
+	/// Name of the column containing the (comma-separated) referenced table columns.
 	private static final String C_REFERENCED_TABLE_COLUMNS = "REFERENCED_COLUMNS";
+	/// Name of the column containing the update rule.
 	private static final String C_UPDATE_RULE = "UPDATE_RULE";
+	/// Name of the column containing the delete rule.
 	private static final String C_DELETE_RULE = "DELETE_RULE";
+	/// Name of the column containing the deferrable clause.
 	private static final String C_DEFERRABLE = "DEFERRABLE";
 
+	/// Function used to map introspection query results.
 	private static final ForeignKeyConstraintsMapFunction mapFunction = new ForeignKeyConstraintsMapFunction();
 
 	/// Create FK Manager.
@@ -160,19 +178,46 @@ public final class InformationSchemaForeignKeyManager extends AbstractJdbcDropCr
 		);
 	}
 
+	/// Introspected foreign key constraint.
 	static final class ForeignKeyConstraint {
+		/// The constraint schema.
 		private final String constraintSchema;
+		/// The constraint name.
 		private final String constraintName;
+		/// The table schema.
 		private final String tableSchema;
+		/// The table name.
 		private final String tableName;
+		/// The (comma-separated) table columns.
 		private final String columnName;
+		/// The referenced table schema.
 		private final String referencedTableSchema;
+		/// The referenced table name.
 		private final String referencedTableName;
+		/// The (comma-separated) referenced table columns.
 		private final String referencedColumnName;
+		/// The update rule (e.g. `CASCADE`).
 		private final String updateRule;
+		/// The delete rule (e.g. `CASCADE`).
 		private final String deleteRule;
+		/// The deferrable clause (`DEFERRABLE` or `NOT DEFERRABLE`).
 		private final String deferrable;
 
+		/// Create foreign key constraint.
+		///
+		/// @param constraintSchema The constraint schema.
+		/// @param constraintName The constraint name.
+		/// @param tableSchema The table schema.
+		/// @param tableName The table name.
+		/// @param columnName The (comma-separated) table columns.
+		/// @param referencedTableSchema The referenced table schema.
+		/// @param referencedTableName The referenced table name.
+		/// @param referencedColumnName The (comma-separated) referenced table columns.
+		/// @param updateRule The update rule (e.g. `CASCADE`).
+		/// @param deleteRule The delete rule (e.g. `CASCADE`).
+		/// @param deferrable The deferrable clause (`DEFERRABLE` or `NOT DEFERRABLE`).
+		/// @throws NullPointerException If one parameter is `null`.
+		/// @throws IllegalArgumentException If one parameter is empty.
 		private ForeignKeyConstraint(
 			String constraintSchema,
 			String constraintName,
@@ -258,8 +303,10 @@ public final class InformationSchemaForeignKeyManager extends AbstractJdbcDropCr
 		}
 	}
 
+	/// Function mapping introspection query results to [ForeignKeyConstraint].
 	private static final class ForeignKeyConstraintsMapFunction implements ResultSetMapFunction<ForeignKeyConstraint> {
 
+		/// Create function.
 		private ForeignKeyConstraintsMapFunction() {
 		}
 

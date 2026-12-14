@@ -33,11 +33,14 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/// Annotation that define the list of [com.github.mjeanroy.dbunit.core.replacement.Replacements]
-/// to use during test suite.
+/// Annotation that defines the list of [com.github.mjeanroy.dbunit.core.replacement.Replacements]
+/// to use during test suite: replacements are applied to datasets before they are loaded into the database
+/// (for example, to replace `[NULL]` with a `null` value).
 ///
-/// These replacements are created by given [#providers()] (note that these providers must have an
-/// empty public constructor).
+/// This annotation can be used on a class (i.e. test class).
+///
+/// These replacements are created by given [#providers()] (note that these providers must have a
+/// no-argument constructor, that should be public).
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @Target(ElementType.TYPE)
@@ -49,14 +52,14 @@ public @interface DbUnitReplacements {
 	/// @return Providers.
 	Class<? extends ReplacementsProvider>[] providers();
 
-	/// A flag indicating if given annotation should be merged with "parent" annotations. For example, a method can
-	/// define additional replacements providers to load.
+	/// A flag indicating if given annotation should be merged with "parent" annotations. For example, a class can
+	/// define additional replacements providers to the ones defined by its superclass.
 	///
 	/// The default value is `false`, this means that the providers for the annotated class
-	/// will **shadow** and effectively replace any datasets defined by superclasses.
+	/// will **shadow** and effectively replace any providers defined by superclasses.
 	///
 	/// If `true`, this means that an annotated class will **inherit**
-	/// the datasets defined by test superclasses (or meta-annotations).
+	/// the providers defined by test superclasses (or meta-annotations).
 	///
 	/// @return The inherit flag value.
 	boolean inherit() default false;

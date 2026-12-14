@@ -41,7 +41,7 @@ import static java.util.Collections.unmodifiableCollection;
 ///
 /// Note that:
 /// - The method [#scan(Resource)] will always return an unmodifiable collection.
-/// - A resource that is not a directory will always return an empty list.
+/// - A resource that is not a directory will always return an empty collection.
 /// - If the `resource` to scan does not exist, a [ResourceNotFoundException] will be thrown.
 abstract class AbstractResourceScanner implements ResourceScanner {
 
@@ -76,7 +76,7 @@ abstract class AbstractResourceScanner implements ResourceScanner {
 		}
 	}
 
-	/// Scan the sub-resource of the `resource`.
+	/// Scan the sub-resources of the `resource`.
 	///
 	/// It is guaranteed that, when called, the `resource` is always
 	/// a directory.

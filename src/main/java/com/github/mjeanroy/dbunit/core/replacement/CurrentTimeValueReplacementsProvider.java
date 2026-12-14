@@ -28,11 +28,14 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-/// A [ReplacementsProvider] that will map following values to the current time (according to the system timezone):
+/// A [ReplacementsProvider] that will map following values to the current time, formatted as `HH:mm:ss`
+/// (according to the system timezone):
 /// - `current_time`
 /// - `CURRENT_TIME`
 /// - `current_time()`
 /// - `CURRENT_TIME()`
+///
+/// Note that replacement values are computed when the test class is initialized (not before each test).
 public class CurrentTimeValueReplacementsProvider implements ReplacementsProvider {
 
 	/// Create provider.

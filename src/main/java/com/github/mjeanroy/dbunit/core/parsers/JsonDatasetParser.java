@@ -38,7 +38,6 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 /// represents the raw dataset structure and is then processed to return
 /// dataset as `Map<String, Collection<Map<String, Object>>>` instances.
 ///
-///
 /// This class is immutable and thread-safe provided that the underlying
 /// [JsonParser] implementation is itself thread-safe.
 ///

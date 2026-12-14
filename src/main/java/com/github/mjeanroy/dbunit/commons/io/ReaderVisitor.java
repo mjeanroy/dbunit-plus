@@ -27,8 +27,8 @@ package com.github.mjeanroy.dbunit.commons.io;
 /// Visitor executed when a stream is read line by line.
 public interface ReaderVisitor {
 
-	/// Handle new line.
+	/// Handle a new line.
 	///
-	/// @param line Line.
+	/// @param line Line (without any line-termination characters).
 	void visit(String line);
 }

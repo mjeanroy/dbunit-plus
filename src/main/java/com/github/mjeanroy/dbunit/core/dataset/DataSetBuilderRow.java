@@ -48,11 +48,18 @@ import static java.util.Collections.unmodifiableSet;
 
 /// Immutable representation of a single row in a dataset table.
 /// Each column name appears at most once.
+///
+/// Column names are case-sensitive and trimmed.
 public final class DataSetBuilderRow {
 
 	/// Row values.
 	private final Map<String, DataSetBuilderRowValue> values;
 
+	/// Create row.
+	///
+	/// @param columns Row values.
+	/// @throws NullPointerException If `columns` is `null` or contains `null` values.
+	/// @throws IllegalArgumentException If the same column name is used more than once.
 	DataSetBuilderRow(Collection<DataSetBuilderRowValue> columns) {
 		Map<String, DataSetBuilderRowValue> values = new LinkedHashMap<>();
 
@@ -69,7 +76,7 @@ public final class DataSetBuilderRow {
 		this.values = unmodifiableMap(values);
 	}
 
-	/// Get value to bind to DBUnit [org.dbunit.dataset.Column].
+	/// Get value to bind to DbUnit [org.dbunit.dataset.Column].
 	///
 	/// @param columnName Column name.
 	/// @return Value to bind to (may be `null`).
@@ -82,8 +89,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [Short].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [Short].
 	public Short getShort(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getShort);
 	}
@@ -92,8 +99,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [Integer].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [Integer].
 	public Integer getInteger(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getInteger);
 	}
@@ -102,8 +109,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [Long].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [Long].
 	public Long getLong(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getLong);
 	}
@@ -112,8 +119,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [Float].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [Float].
 	public Float getFloat(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getFloat);
 	}
@@ -122,8 +129,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [Double].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [Double].
 	public Double getDouble(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getDouble);
 	}
@@ -132,8 +139,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [BigInteger].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [BigInteger].
 	public BigInteger getBigInteger(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getBigInteger);
 	}
@@ -142,8 +149,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [BigDecimal].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [BigDecimal].
 	public BigDecimal getBigDecimal(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getBigDecimal);
 	}
@@ -152,8 +159,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [Boolean].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [Boolean].
 	public Boolean getBoolean(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getBoolean);
 	}
@@ -162,8 +169,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [String].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [String].
 	public String getString(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getString);
 	}
@@ -172,8 +179,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [Date].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [Date].
 	public Date getDate(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getDate);
 	}
@@ -182,8 +189,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [OffsetDateTime].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [OffsetDateTime].
 	public OffsetDateTime getOffsetDateTime(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getOffsetDateTime);
 	}
@@ -192,8 +199,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [LocalDateTime].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [LocalDateTime].
 	public LocalDateTime getLocalDateTime(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getLocalDateTime);
 	}
@@ -202,8 +209,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [ZonedDateTime].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [ZonedDateTime].
 	public ZonedDateTime getZonedDateTime(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getZonedDateTime);
 	}
@@ -212,8 +219,8 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [LocalDate].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [LocalDate].
 	public LocalDate getLocalDate(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getLocalDate);
 	}
@@ -222,17 +229,28 @@ public final class DataSetBuilderRow {
 	///
 	/// @param columnName Name of the column.
 	/// @return Column value, or `null` if the column does not exist or has a null value.
-	/// @throws IllegalArgumentException if `columnName` is blank.
-	/// @throws UnsupportedOperationException If value cannot casted to a [UUID].
+	/// @throws NullPointerException if `columnName` is `null` or blank.
+	/// @throws UnsupportedOperationException If value cannot be converted to [UUID].
 	public UUID getUUID(String columnName) {
 		return get(columnName, DataSetBuilderRowValue::getUUID);
 	}
 
+	/// Get value associated with given column, extracted using given function.
+	///
+	/// @param columnName Column name.
+	/// @param function Function used to extract the value.
+	/// @param <T> Type of value.
+	/// @return The value, `null` if the column does not exist.
 	private <T> T get(String columnName, Function<DataSetBuilderRowValue, T> function) {
 		DataSetBuilderRowValue rowValue = getRowValue(columnName);
 		return rowValue == null ? null : function.apply(rowValue);
 	}
 
+	/// Get row value associated with given column.
+	///
+	/// @param columnName Column name (trimmed before lookup).
+	/// @return The row value, `null` if the column does not exist.
+	/// @throws NullPointerException If `columnName` is `null` or blank.
 	private DataSetBuilderRowValue getRowValue(String columnName) {
 		String normalizedColumnName = notNull(trimToNull(columnName), "Column name must not be empty");
 		return values.get(normalizedColumnName);
@@ -240,7 +258,7 @@ public final class DataSetBuilderRow {
 
 	/// Get all column names in this row.
 	///
-	/// @return Column names.
+	/// @return Column names (unmodifiable, in insertion order).
 	public Set<String> getColumnNames() {
 		return unmodifiableSet(values.keySet());
 	}

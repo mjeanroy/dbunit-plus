@@ -30,7 +30,7 @@ import com.google.gson.ToNumberPolicy;
 import java.io.Reader;
 import java.util.Map;
 
-/// Implementation of [JsonParser] using Google [Gson]
+/// Implementation of [JsonParser] and [JsonSerializer] using Google [Gson]
 /// as internal implementation.
 ///
 /// This parser delegates JSON deserialization to an internal [Gson]
@@ -41,7 +41,6 @@ import java.util.Map;
 /// This implementation is thread-safe since it relies on a single,
 /// statically initialized [Gson] instance and exposes a singleton
 /// instance via [#getInstance()].
-///
 class GsonParser extends AbstractJsonParser implements JsonParser, JsonSerializer {
 
 	/// Return the singleton instance of this parser.
@@ -56,13 +55,11 @@ class GsonParser extends AbstractJsonParser implements JsonParser, JsonSerialize
 	/// Configured with [ToNumberPolicy#LONG_OR_DOUBLE] to preserve
 	/// numeric precision by converting numbers to [Long] when possible,
 	/// or [Double] otherwise.
-	///
 	private final Gson gson;
 
 	/// Create a new [GsonParser].
 	///
 	/// Constructor is private to enforce singleton usage.
-	///
 	///
 	/// @param gson The gson instance to use.
 	private GsonParser(Gson gson) {
@@ -80,7 +77,9 @@ class GsonParser extends AbstractJsonParser implements JsonParser, JsonSerialize
 		return gson.toJson(object);
 	}
 
+	/// Lazy holder of the singleton instance (initialized on first access).
 	private static final class Holder {
+		/// The singleton instance.
 		private static final GsonParser INSTANCE = new GsonParser(
 			new Gson().newBuilder()
 				.setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)

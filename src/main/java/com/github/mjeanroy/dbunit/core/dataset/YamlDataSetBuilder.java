@@ -31,10 +31,12 @@ import org.dbunit.dataset.DataSetException;
 
 /// Builder for [YamlDataSet] instances.
 ///
-/// If not set, YAML parser will be created using classpath detection.
+/// If not set, YAML parser will be created using SPI lookup first, then using classpath detection
+/// (see [YamlsFactory#createDefaultParser()]).
 ///
 /// Supported implementations are (checked in order):
-/// - Jackson
+/// - Jackson 3
+/// - Jackson 2
 /// - SnakeYAML
 public class YamlDataSetBuilder extends AbstractParseableDataSetBuilder<
 	YamlDataSetBuilder,
@@ -47,16 +49,16 @@ public class YamlDataSetBuilder extends AbstractParseableDataSetBuilder<
 		super();
 	}
 
-	/// Create builder with JSON resource.
+	/// Create builder with YAML resource.
 	///
-	/// @param resource JSON resource.
+	/// @param resource YAML resource.
 	public YamlDataSetBuilder(Resource resource) {
 		super(resource);
 	}
 
-	/// Initialize JSON resource.
+	/// Initialize YAML resource.
 	///
-	/// @param resource JSON resource.
+	/// @param resource YAML resource.
 	/// @return Builder.
 	public YamlDataSetBuilder setYamlFile(Resource resource) {
 		return setResource(resource);

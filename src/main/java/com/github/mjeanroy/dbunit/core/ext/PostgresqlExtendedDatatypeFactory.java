@@ -44,13 +44,20 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 import static java.util.Arrays.asList;
 
 /// Extended [PostgresqlDataTypeFactory] that provides custom handling for
-/// PostgreSQL string-like types such as `json`, `jsonb`, and `varchar`.
+/// PostgreSQL string-like types.
 ///
 /// By default, [PostgresqlDataTypeFactory] does not treat certain PostgreSQL
 /// specific types (notably `json` and `jsonb`) as simple string-based
-/// types when interacting with DBUnit. This implementation overrides the
+/// types when interacting with DbUnit. This implementation overrides the
 /// [#createDataType(int, String)] method to map these types to a dedicated
-/// [StringLikeDataType], ensuring:
+/// string-like data type.
+///
+/// The following types are handled as string-like types:
+/// - `json`, `jsonb`, `xml`, `macaddr`, `macaddr8`, `tsvector` and `tsquery`.
+/// - Any type reported as [Types#VARCHAR] by the JDBC driver whose name is not `varchar` (for example, `text`
+///   or user-defined enum types).
+///
+/// For these types:
 /// - Values are read using [ResultSet#getString(int)].
 /// - Values are written using [org.postgresql.util.PGobject].
 /// - Type casting is consistently performed via [Object#toString()].
@@ -60,8 +67,14 @@ import static java.util.Arrays.asList;
 /// parameter binding in prepared statements.
 ///
 /// All other SQL types are delegated to the default PostgreSQL implementation.
+///
+/// This factory is automatically used for PostgreSQL databases, unless another datatype
+/// factory is explicitly configured.
+///
+/// Note that the PostgreSQL JDBC driver must be available on the classpath.
 public class PostgresqlExtendedDatatypeFactory extends PostgresqlDataTypeFactory {
 
+	/// Name of PostgreSQL types (lowercase) that should be handled as string-like types.
 	private static final Set<String> STRING_LIKE_DATA_TYPES = new HashSet<>(
 		asList(
 			"json",
@@ -93,9 +106,16 @@ public class PostgresqlExtendedDatatypeFactory extends PostgresqlDataTypeFactory
 		return super.createDataType(sqlType, sqlTypeName);
 	}
 
+	/// Data type for string-like PostgreSQL types: values are read as strings and written
+	/// as [PGobject] with the appropriate type name.
 	private static final class StringLikeDataType extends AbstractDataType {
+
+		/// The SQL type name.
 		private final String name;
 
+		/// Create data type.
+		///
+		/// @param name The SQL type name.
 		private StringLikeDataType(String name) {
 			super(name, Types.OTHER, String.class, false);
 			this.name = notNull(name, "SQL Type name must not be null");

@@ -36,9 +36,14 @@ import java.lang.annotation.Target;
 /// DbUnit initialization: allow user to run SQL scripts before
 /// loading DbUnit data set.
 ///
-/// This annotation can be used on:
-/// - Class (i.e test class).
-/// - Package (i.e package where test classes belongs)
+/// This annotation can be used on a class (i.e. test class): scripts are executed
+/// each time the DbUnit runner is created. Depending on the integration, this may happen
+/// once per test class (JUnit Jupiter extension) or before each test (JUnit 4 rule or runner,
+/// Spring test execution listener), so scripts should be idempotent (for example, using
+/// `DROP TABLE IF EXISTS` / `CREATE TABLE` statements).
+///
+/// Scripts are executed in the order they are declared: if a script fails, the
+/// remaining scripts are not executed and an exception is thrown.
 ///
 /// For example:
 ///
@@ -62,12 +67,13 @@ import java.lang.annotation.Target;
 })
 public @interface DbUnitInit {
 
-	/// Set of SQL scripts to load
+	/// Set of SQL scripts to execute, these are typically classpath resources such as
+	/// `"/sql/schema.sql"` (the `classpath:`, `file:`, `http:` and `https:` prefixes are also supported).
 	///
-	/// @return SQL scripts file to load.
+	/// @return SQL script files to execute.
 	String[] sql() default {};
 
-	/// Delimiter for these set of SQL scripts.
+	/// Delimiter used to split SQL queries in these SQL scripts, default is `;`.
 	///
 	/// @return Delimiter.
 	char delimiter() default SqlScriptParserConfiguration.DEFAULT_DELIMITER;

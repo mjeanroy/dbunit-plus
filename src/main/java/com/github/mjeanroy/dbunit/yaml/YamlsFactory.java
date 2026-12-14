@@ -52,6 +52,8 @@ import java.util.ServiceLoader;
 ///
 /// Availability is determined using runtime classpath inspection.
 ///
+/// Note that SPI lookup is performed on each call, whereas built-in implementations are singletons.
+///
 /// ## Failure Behavior
 ///
 /// If no SPI implementation is found and none of the supported YAML libraries
@@ -69,22 +71,26 @@ import java.util.ServiceLoader;
 /// depending on the application's classpath configuration.
 public final class YamlsFactory {
 
+	/// Class logger.
 	private static final Logger log = Loggers.getLogger(YamlsFactory.class);
 
+	/// Flag to know if Jackson 3 YAML module is available on the classpath.
 	private static final boolean JACKSON3_YAML_AVAILABLE = ClassUtils.isPresent(
 		"tools.jackson.dataformat.yaml.YAMLMapper"
 	);
 
+	/// Flag to know if Jackson 2 (with its YAML module) is available on the classpath.
 	private static final boolean JACKSON2_YAML_AVAILABLE = ClassUtils.isPresent(
 		"com.fasterxml.jackson.databind.ObjectMapper",
 		"com.fasterxml.jackson.dataformat.yaml.YAMLFactory"
 	);
 
+	/// Flag to know if SnakeYAML is available on the classpath.
 	private static final boolean SNAKE_YAML_AVAILABLE = ClassUtils.isPresent(
 		"org.yaml.snakeyaml.Yaml"
 	);
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private YamlsFactory() {
 	}
 
@@ -94,7 +100,7 @@ public final class YamlsFactory {
 	/// falls back to classpath auto-detection.
 	///
 	/// @return the resolved [YamlParser] implementation
-	/// @throws UnsupportedOperationException if no suitable implementation can be found on the classpath
+	/// @throws UnsupportedOperationException if no suitable implementation can be found
 	public static YamlParser createDefaultParser() {
 		// Try SPI first.
 		// If some custom implementations are declared and detected, use them.
@@ -117,6 +123,9 @@ public final class YamlsFactory {
 		);
 	}
 
+	/// Detect built-in implementation, using classpath detection.
+	///
+	/// @return The implementation, `null` if no supported YAML library is available.
 	private static YamlParser detectDefault() {
 		if (JACKSON3_YAML_AVAILABLE) {
 			return Jackson3YamlParser.getInstance();

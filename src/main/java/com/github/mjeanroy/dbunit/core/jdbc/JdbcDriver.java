@@ -34,9 +34,10 @@ import java.util.List;
 import static java.util.Arrays.asList;
 import static java.util.Collections.singletonList;
 
-/// Set of Common JDBC Drivers.
+/// Set of common JDBC drivers.
 enum JdbcDriver {
 
+	/// MySQL driver (Connector/J 8+ or legacy driver).
 	MYSQL("mysql", asList("com.mysql.cj.jdbc.Driver", "com.mysql.jdbc.Driver")) {
 		@Override
 		JdbcForeignKeyManager fkManager() {
@@ -44,6 +45,7 @@ enum JdbcDriver {
 		}
 	},
 
+	/// PostgreSQL driver.
 	POSTGRESQL("postgresql", "org.postgresql.Driver") {
 		@Override
 		JdbcForeignKeyManager fkManager() {
@@ -51,6 +53,7 @@ enum JdbcDriver {
 		}
 	},
 
+	/// Oracle driver.
 	ORACLE("oracle", "oracle.jdbc.driver.OracleDriver") {
 		@Override
 		JdbcForeignKeyManager fkManager() {
@@ -58,6 +61,7 @@ enum JdbcDriver {
 		}
 	},
 
+	/// Microsoft SQL Server driver.
 	MSSQL("sqlserver", "com.microsoft.sqlserver.jdbc.SQLServerDriver") {
 		@Override
 		JdbcForeignKeyManager fkManager() {
@@ -65,6 +69,7 @@ enum JdbcDriver {
 		}
 	},
 
+	/// MariaDB driver.
 	MARIADB("mariadb", "org.mariadb.jdbc.Driver") {
 		@Override
 		JdbcForeignKeyManager fkManager() {
@@ -72,6 +77,7 @@ enum JdbcDriver {
 		}
 	},
 
+	/// HSQLDB driver.
 	HSQLDB("hsqldb", "org.hsqldb.jdbcDriver") {
 		@Override
 		JdbcForeignKeyManager fkManager() {
@@ -79,6 +85,7 @@ enum JdbcDriver {
 		}
 	},
 
+	/// H2 driver.
 	H2("h2", "org.h2.Driver") {
 		@Override
 		JdbcForeignKeyManager fkManager() {
@@ -86,10 +93,10 @@ enum JdbcDriver {
 		}
 	};
 
-	/// JDBC id (visible in JDBC Connection: `jdbc:[id]:[connection]`.
+	/// JDBC id (visible in JDBC connection URL: `jdbc:[id]:[connection]`).
 	private final String id;
 
-	/// JDBC Driver Name (class to load).
+	/// JDBC driver class names (classes to load, in order, until one is found).
 	private final List<String> driverClassNames;
 
 	/// Create JDBC Driver.
@@ -115,7 +122,7 @@ enum JdbcDriver {
 	/// @return New [JdbcForeignKeyManager] instance.
 	abstract JdbcForeignKeyManager fkManager();
 
-	/// Load JDBC Driver.
+	/// Load JDBC driver: the first driver class available on the classpath is loaded.
 	///
 	/// @throws JdbcException If driver cannot be loaded.
 	public void loadDriver() {
@@ -131,6 +138,10 @@ enum JdbcDriver {
 		);
 	}
 
+	/// Try to load given driver class.
+	///
+	/// @param driverName Driver class name.
+	/// @return `true` if driver has been loaded, `false` otherwise.
 	private boolean tryDriver(String driverName) {
 		try {
 			JdbcUtils.loadDriver(driverName);
@@ -141,12 +152,12 @@ enum JdbcDriver {
 		}
 	}
 
-	/// Check if given `url` match JDBC driver.
-	/// For instance, if `url` is `jdbc:mysql:[connection]`, then we know if
+	/// Check if given `url` matches JDBC driver.
+	/// For instance, if `url` is `jdbc:mysql:[connection]`, then we know that
 	/// appropriate driver is MySQL.
 	///
-	/// @param url JDBC Connection.
-	/// @return `true` if JDBC Url match the driver, `false` otherwise.
+	/// @param url JDBC Connection URL.
+	/// @return `true` if JDBC URL matches the driver, `false` otherwise.
 	public boolean match(String url) {
 		return url.startsWith("jdbc:" + id);
 	}

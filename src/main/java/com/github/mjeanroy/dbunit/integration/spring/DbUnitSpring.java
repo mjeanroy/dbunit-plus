@@ -40,10 +40,13 @@ import java.lang.annotation.Target;
 /// A meta-annotation to automatically integrate Spring with DbUnit.
 ///
 /// Following listeners are automatically added to test execution context:
-/// - [DirtiesContextTestExecutionListener] to avoid sharing an embedded database (i.e shared resource) between tests that may modify shared state.
+/// - [DirtiesContextTestExecutionListener] to avoid sharing an embedded database (i.e. shared resource) between tests that may modify shared state.
 /// - [DependencyInjectionTestExecutionListener] to enable dependency injection inside test.
 /// - [TransactionalTestExecutionListener] to run unit tests inside transaction.
 /// - [DbUnitTestExecutionListener] to enable DbUnit.
+///
+/// Note that the Spring application context is marked as dirty after the test class (so that it is not
+/// reused by other test classes), and that it must contain a [javax.sql.DataSource] bean.
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented

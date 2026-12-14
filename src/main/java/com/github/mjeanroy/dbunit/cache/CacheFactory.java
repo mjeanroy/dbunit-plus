@@ -29,20 +29,20 @@ import com.github.mjeanroy.dbunit.commons.reflection.ClassUtils;
 /// Factory for [Cache] instances.
 public final class CacheFactory {
 
-	/// Flag to know if Guava is available in the classpath.
+	/// Flag to know if Guava is available on the classpath.
 	private static final boolean GUAVA_AVAILABLE = ClassUtils.isPresent("com.google.common.cache.Cache");
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private CacheFactory() {
 	}
 
-	/// Create new cache.
+	/// Create a new cache.
 	///
 	/// Note that:
-	/// - If Guava is available, a [Cache] implemented with Guava is returned.
+	/// - If Guava is available on the classpath, a [Cache] implemented with Guava is returned.
 	/// - If Guava is not available, a dependency-free [Cache] is returned.
 	///
-	/// @param loader The cache loader.
+	/// @param loader The cache loader, used to compute missing values.
 	/// @param <K> Type of keys in the cache.
 	/// @param <V> Type of values in the cache.
 	/// @return The new cache instance.

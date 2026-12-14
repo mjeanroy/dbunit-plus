@@ -24,157 +24,160 @@
 
 package com.github.mjeanroy.dbunit.loggers;
 
-/// Logger contract.
+/// Logger contract, used internally to decouple the library from any specific logging framework.
+///
+/// Messages use the SLF4J placeholder syntax: each `{}` in the message is replaced with the
+/// next argument.
 public interface Logger {
 
 	/// Log message with TRACE level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// without arguments.
 	///
 	/// @param message Message.
 	void trace(String message);
 
 	/// Log message with TRACE level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only one argument.
 	///
 	/// @param message Message.
-	/// @param arg1 Message replacement.
+	/// @param arg1 Message argument.
 	void trace(String message, Object arg1);
 
 	/// Log message with TRACE level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only two arguments.
 	///
 	/// @param message Message.
-	/// @param arg1 First message replacement.
-	/// @param arg2 Second message replacement.
+	/// @param arg1 First message argument.
+	/// @param arg2 Second message argument.
 	void trace(String message, Object arg1, Object arg2);
 
 	/// Log message with TRACE level.
 	///
 	/// @param message Message.
-	/// @param args Message replacements.
+	/// @param args Message arguments.
 	void trace(String message, Object... args);
 
 	/// Log message with DEBUG level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// without arguments.
 	///
 	/// @param message Message.
 	void debug(String message);
 
 	/// Log message with DEBUG level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only one argument.
 	///
 	/// @param message Message.
-	/// @param arg1 Message replacement.
+	/// @param arg1 Message argument.
 	void debug(String message, Object arg1);
 
 	/// Log message with DEBUG level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only two arguments.
 	///
 	/// @param message Message.
-	/// @param arg1 First message replacement.
-	/// @param arg2 Second message replacement.
+	/// @param arg1 First message argument.
+	/// @param arg2 Second message argument.
 	void debug(String message, Object arg1, Object arg2);
 
 	/// Log message with DEBUG level.
 	///
 	/// @param message Message.
-	/// @param args Message replacements.
+	/// @param args Message arguments.
 	void debug(String message, Object... args);
 
 	/// Log message with INFO level.
-	/// This methods avoid the cost of creation an array of object when it is called
-	/// without argument.
+	/// This method avoids the cost of creating an array of objects when it is called
+	/// without arguments.
 	///
 	/// @param message Message.
 	void info(String message);
 
 	/// Log message with INFO level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only one argument.
 	///
 	/// @param message Message.
-	/// @param arg1 Message replacement.
+	/// @param arg1 Message argument.
 	void info(String message, Object arg1);
 
 	/// Log message with INFO level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only two arguments.
 	///
 	/// @param message Message.
-	/// @param arg1 First message replacement.
-	/// @param arg2 Second message replacement.
+	/// @param arg1 First message argument.
+	/// @param arg2 Second message argument.
 	void info(String message, Object arg1, Object arg2);
 
 	/// Log message with INFO level.
 	///
 	/// @param message Message.
-	/// @param args Message replacements.
+	/// @param args Message arguments.
 	void info(String message, Object... args);
 
 	/// Log message with WARN level.
-	/// This methods avoid the cost of creation an array of object when it is called
-	/// without argument.
+	/// This method avoids the cost of creating an array of objects when it is called
+	/// without arguments.
 	///
 	/// @param message Message.
 	void warn(String message);
 
 	/// Log message with WARN level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only one argument.
 	///
 	/// @param message Message.
-	/// @param arg1 Message replacement.
+	/// @param arg1 Message argument.
 	void warn(String message, Object arg1);
 
 	/// Log message with WARN level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only two arguments.
 	///
 	/// @param message Message.
-	/// @param arg1 First message replacement.
-	/// @param arg2 Second message replacement.
+	/// @param arg1 First message argument.
+	/// @param arg2 Second message argument.
 	void warn(String message, Object arg1, Object arg2);
 
 	/// Log message with WARN level.
 	///
 	/// @param message Message.
-	/// @param args Message replacements.
+	/// @param args Message arguments.
 	void warn(String message, Object... args);
 
 	/// Log message with ERROR level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// without arguments.
 	///
 	/// @param message Message.
 	void error(String message);
 
 	/// Log message with ERROR level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only one argument.
 	///
 	/// @param message Message.
-	/// @param arg1 Message replacement.
+	/// @param arg1 Message argument.
 	void error(String message, Object arg1);
 
 	/// Log message with ERROR level.
-	/// This methods avoid the cost of creation an array of object when it is called
+	/// This method avoids the cost of creating an array of objects when it is called
 	/// with only two arguments.
 	///
 	/// @param message Message.
-	/// @param arg1 First message replacement.
-	/// @param arg2 Second message replacement.
+	/// @param arg1 First message argument.
+	/// @param arg2 Second message argument.
 	void error(String message, Object arg1, Object arg2);
 
 	/// Log message with ERROR level.
 	///
 	/// @param message Message.
-	/// @param args Message replacements.
+	/// @param args Message arguments.
 	void error(String message, Object... args);
 
 	/// Log an exception (throwable) at the ERROR level with an

@@ -28,15 +28,27 @@ import com.github.mjeanroy.dbunit.commons.lang.SPI;
 import com.github.mjeanroy.dbunit.commons.reflection.ClassUtils;
 
 /// Logger factory.
+///
+/// The logger implementation is selected using the following strategy:
+/// 1. A custom [LoggerProvider], registered using the [java.util.ServiceLoader] mechanism.
+/// 2. SLF4J, if available on the classpath.
+/// 3. Log4j 2, if available on the classpath.
+/// 4. Otherwise, a logger that does nothing.
 public final class Loggers {
 
+	/// SLF4J class name, used to detect SLF4J on the classpath.
 	private static final String SLF4J_CLASS = "org.slf4j.Logger";
+
+	/// Flag to know if SLF4J is available on the classpath.
 	private static final boolean SLF4J_AVAILABLE = ClassUtils.isPresent(SLF4J_CLASS);
 
+	/// Log4j 2 class name, used to detect Log4j 2 on the classpath.
 	private static final String LOG4J_CLASS = "org.apache.logging.log4j.Logger";
+
+	/// Flag to know if Log4j 2 is available on the classpath.
 	private static final boolean LOG4J_AVAILABLE = ClassUtils.isPresent(LOG4J_CLASS);
 
-	/// The custom logger provider provided using the Service Provider Interface.
+	/// The custom logger provider provided using the Service Provider Interface, may be `null`.
 	private static final LoggerProvider loggerProvider;
 
 	static {
@@ -44,13 +56,13 @@ public final class Loggers {
 		loggerProvider = SPI.loadFirst(LoggerProvider.class);
 	}
 
-	// Ensure non instantiation.
+	/// Ensure non instantiation.
 	private Loggers() {
 	}
 
 	/// Create logger.
 	///
-	/// @param klass Class.
+	/// @param klass Class used to identify the logger.
 	/// @return The logger.
 	public static Logger getLogger(Class<?> klass) {
 		// First, discover using the ServiceProvider API.

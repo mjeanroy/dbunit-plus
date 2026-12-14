@@ -35,7 +35,7 @@ import java.io.Reader;
 import java.net.URL;
 import java.util.Map;
 
-/// [JsonParser] implementation based on Jackson 1.x
+/// [JsonParser] and [JsonSerializer] implementation based on Jackson 1.x
 /// [ObjectMapper].
 ///
 /// This parser delegates JSON deserialization to a statically configured
@@ -47,7 +47,6 @@ import java.util.Map;
 /// Integer and [Short] numeric values are automatically converted to
 /// [Long] to ensure consistent number handling across JSON parsing
 /// implementations.
-///
 ///
 /// This implementation is thread-safe as it relies on a single shared
 /// [ObjectMapper] instance and exposes a singleton instance via
@@ -87,7 +86,10 @@ class Jackson1Parser extends AbstractJsonParser implements JsonParser, JsonSeria
 		return objectMapper.writeValueAsString(object);
 	}
 
+	/// Custom [MappingJsonFactory] wrapping all created parsers into a [CustomJsonParser].
 	private static final class CustomJsonFactory extends MappingJsonFactory {
+
+		/// Create factory.
 		private CustomJsonFactory() {
 		}
 
@@ -141,7 +143,12 @@ class Jackson1Parser extends AbstractJsonParser implements JsonParser, JsonSeria
 		}
 	}
 
+	/// Custom JSON parser converting [Integer] and [Short] numeric values to [Long].
 	private static final class CustomJsonParser extends JsonParserDelegate {
+
+		/// Create parser.
+		///
+		/// @param d The delegate parser.
 		private CustomJsonParser(org.codehaus.jackson.JsonParser d) {
 			super(d);
 		}
@@ -158,7 +165,9 @@ class Jackson1Parser extends AbstractJsonParser implements JsonParser, JsonSeria
 		}
 	}
 
+	/// Lazy holder of the singleton instance (initialized on first access).
 	private static final class Holder {
+		/// The singleton instance.
 		private static final Jackson1Parser INSTANCE = new Jackson1Parser(
 			new ObjectMapper(
 				new CustomJsonFactory()

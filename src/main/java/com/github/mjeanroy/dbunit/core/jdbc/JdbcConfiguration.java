@@ -34,7 +34,8 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.startsWith;
 import static com.github.mjeanroy.dbunit.commons.lang.Strings.trimToNull;
 
 /// JDBC Configuration, defined by:
-/// - URL Connection.
+/// - Driver class name (optional: if not defined, the driver is detected using the connection URL).
+/// - Connection URL.
 /// - User.
 /// - Password.
 public class JdbcConfiguration {
@@ -45,30 +46,30 @@ public class JdbcConfiguration {
 	/// @param user JDBC Connection User.
 	/// @param password JDBC Connection Password.
 	/// @return JDBC Connection Configuration.
-	/// @throws NullPointerException If `url`, `user` or `password` are null.
-	/// @throws IllegalArgumentException If `url` or `user` are blank.
+	/// @throws NullPointerException If `url`, `user` or `password` are `null`.
+	/// @throws IllegalArgumentException If `url` or `user` are blank, or if `url` does not start with `jdbc:`.
 	public static JdbcConfiguration newJdbcConfiguration(String url, String user, String password) {
 		return newJdbcConfiguration(null, url, user, password);
 	}
 
 	/// Create JDBC Configuration object.
 	///
-	/// @param driver JDBC Driver.
+	/// @param driver JDBC Driver class name, may be `null` or empty (the driver is then detected using the connection URL).
 	/// @param url JDBC Connection URL.
 	/// @param user JDBC Connection User.
 	/// @param password JDBC Connection Password.
 	/// @return JDBC Connection Configuration.
-	/// @throws NullPointerException If `url`, `user` or `password` are null.
-	/// @throws IllegalArgumentException If `url` or `user` are blank.
+	/// @throws NullPointerException If `url`, `user` or `password` are `null`.
+	/// @throws IllegalArgumentException If `url` or `user` are blank, or if `url` does not start with `jdbc:`.
 	public static JdbcConfiguration newJdbcConfiguration(String driver, String url, String user, String password) {
 		return new JdbcConfiguration(driver, url, user, password);
 	}
 
-	/// JDBC Driver.
+	/// JDBC Driver class name, may be `null`.
 	private final String driver;
 
 	/// JDBC Connection URL.
-	/// URL should start with `jdbc:[driver]:[connection]`.
+	/// URL should look like `jdbc:[driver]:[connection]`.
 	private final String url;
 
 	/// JDBC Connection User.
@@ -83,8 +84,8 @@ public class JdbcConfiguration {
 	/// @param url JDBC Connection URL.
 	/// @param user JDBC Connection User.
 	/// @param password JDBC Connection Password.
-	/// @throws NullPointerException If `url`, `user` or `password` are null.
-	/// @throws IllegalArgumentException If `url` or `user` are blank.
+	/// @throws NullPointerException If `url`, `user` or `password` are `null`.
+	/// @throws IllegalArgumentException If `url` or `user` are blank, or if `url` does not start with `jdbc:`.
 	private JdbcConfiguration(
 		String driver,
 		String url,
