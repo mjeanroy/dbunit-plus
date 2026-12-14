@@ -55,16 +55,17 @@ public final class Files {
 	/// For example:
 	/// - `extractFilename("/tmp/foo.json")` returns `"foo.json"`
 	/// - `extractFilename("/tmp/foo/")` returns `"foo"`
+	/// - `extractFilename("/")` returns `""`
 	///
 	/// @param path The full path.
-	/// @return The filename, `null` if `path` is `null` or empty.
+	/// @return The filename, `null` if `path` is `null` or empty, an empty string if `path` contains only separators.
 	public static String extractFilename(String path) {
 		if (isEmpty(path)) {
 			return null;
 		}
 
 		List<String> parts = extractPaths(path);
-		return parts.get(parts.size() - 1);
+		return parts.isEmpty() ? "" : parts.get(parts.size() - 1);
 	}
 
 	/// Get the file extension (without the leading dot).

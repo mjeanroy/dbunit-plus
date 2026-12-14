@@ -56,6 +56,12 @@ class FilesTest {
 	}
 
 	@Test
+	void it_should_extract_empty_filename_from_root_path() {
+		assertThat(Files.extractFilename("/")).isEmpty();
+		assertThat(Files.extractFilename("//")).isEmpty();
+	}
+
+	@Test
 	void it_should_extract_filename_from_null_with_null() {
 		assertThat(Files.extractFilename(null)).isNull();
 	}
