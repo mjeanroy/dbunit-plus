@@ -93,9 +93,18 @@ class JdbcConfigurationTest {
 				"driver: null, " +
 				"url: \"jdbc:hsqldb:mem:database/testdb\", " +
 				"user: \"SA\", " +
-				"password: \"\"" +
+				"password: \"***\"" +
 			"}"
 		);
+	}
+
+	@Test
+	void it_should_never_display_password() {
+		JdbcConfiguration configuration = newJdbcConfiguration("jdbc:mysql://localhost/test", "admin", "s3cr3t");
+
+		assertThat(configuration.toString())
+			.doesNotContain("s3cr3t")
+			.contains("password: \"***\"");
 	}
 
 	@Test

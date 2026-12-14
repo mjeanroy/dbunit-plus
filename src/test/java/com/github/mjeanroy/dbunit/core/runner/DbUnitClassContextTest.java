@@ -160,7 +160,7 @@ class DbUnitClassContextTest {
 						"driver: null, " +
 						"url: \"jdbc:hsqldb:mem:testdb\", " +
 						"user: \"SA\", " +
-						"password: \"\"" +
+						"password: \"***\"" +
 					"}" +
 				"}, " +
 

@@ -91,7 +91,7 @@ class JdbcDefaultConnectionFactoryTest {
 					"driver: null, " +
 					"url: \"jdbc:hsqldb:mem:testdb\", " +
 					"user: \"SA\", " +
-					"password: \"\"" +
+					"password: \"***\"" +
 				"}" +
 			"}"
 		);

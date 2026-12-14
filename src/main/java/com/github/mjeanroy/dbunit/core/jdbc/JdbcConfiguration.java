@@ -154,7 +154,7 @@ public class JdbcConfiguration {
 			.append("driver", driver)
 			.append("url", url)
 			.append("user", user)
-			.append("password", password)
+			.append("password", "***")
 			.build();
 	}
 }
