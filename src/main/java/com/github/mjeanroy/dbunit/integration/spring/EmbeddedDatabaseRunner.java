@@ -49,7 +49,10 @@ public class EmbeddedDatabaseRunner {
 		this(extractBuilder(testClass).build());
 	}
 
-	/// Create runner.
+	/// Create runner with given [EmbeddedDatabase].
+	///
+	/// **Important**: the given database is shut down when [#after()] is called, so it must not be shared
+	/// with another runner that is still in use.
 	///
 	/// @param db Embedded database.
 	/// @throws NullPointerException If `db` is `null`.

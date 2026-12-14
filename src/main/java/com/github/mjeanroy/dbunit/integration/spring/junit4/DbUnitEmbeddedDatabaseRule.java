@@ -42,7 +42,7 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 /// - Shutdown database after test.
 ///
 /// Note that when used as a [org.junit.Rule], a new embedded database is created before each test (unless an
-/// embedded database is given to the constructor).
+/// embedded database is given to the constructor, see [#DbUnitEmbeddedDatabaseRule(EmbeddedDatabase)]).
 public class DbUnitEmbeddedDatabaseRule implements TestRule {
 
 	/// The embedded database to use, may be `null` (in this case, it will be initialized during
@@ -61,7 +61,11 @@ public class DbUnitEmbeddedDatabaseRule implements TestRule {
 
 	/// Create rule with given [EmbeddedDatabase].
 	///
-	/// Note that the database is shut down after test execution.
+	/// **Important**: the given database is shut down by the rule once it is done: after each test when used
+	/// as a [org.junit.Rule], after all tests when used as a [org.junit.ClassRule]. Do not share the same
+	/// database instance between several rules (for example, a `static` database given to a [org.junit.Rule]):
+	/// following tests would run against a database that has been shut down (an in-memory database
+	/// may even be silently recreated empty, so tables would be missing).
 	///
 	/// @param db Embedded database.
 	/// @throws NullPointerException If `db` is `null`.

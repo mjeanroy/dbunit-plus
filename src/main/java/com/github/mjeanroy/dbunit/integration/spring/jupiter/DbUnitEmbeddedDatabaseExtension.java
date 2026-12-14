@@ -121,6 +121,12 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 
 	/// Create extension with given [EmbeddedDatabase].
 	///
+	/// **Important**: the given database is shut down by the extension once it is done: after each test if the
+	/// extension is registered per test instance, after all tests otherwise. Do not share the same database
+	/// instance between several extension instances (for example, a `static` database given to a non-static
+	/// extension field): following tests would run against a database that has been shut down (an in-memory
+	/// database may even be silently recreated empty, so tables would be missing).
+	///
 	/// @param db Embedded database.
 	/// @throws NullPointerException If `db` is `null`.
 	public DbUnitEmbeddedDatabaseExtension(EmbeddedDatabase db) {

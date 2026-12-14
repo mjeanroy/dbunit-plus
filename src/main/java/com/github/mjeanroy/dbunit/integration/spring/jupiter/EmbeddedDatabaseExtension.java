@@ -118,7 +118,13 @@ public class EmbeddedDatabaseExtension implements BeforeAllCallback, AfterAllCal
 
 	/// Create the extension, the given [EmbeddedDatabase] will be used.
 	///
-	/// @param db The given embedded database (shut down once tests are executed).
+	/// **Important**: the given database is shut down by the extension once it is done: after each test if the
+	/// extension is registered per test instance, after all tests otherwise. Do not share the same database
+	/// instance between several extension instances (for example, a `static` database given to a non-static
+	/// extension field): following tests would run against a database that has been shut down (an in-memory
+	/// database may even be silently recreated empty, so tables would be missing).
+	///
+	/// @param db The given embedded database.
 	/// @throws NullPointerException If `db` is `null`.
 	public EmbeddedDatabaseExtension(EmbeddedDatabase db) {
 		this.dbRunner = new EmbeddedDatabaseRunner(db);
