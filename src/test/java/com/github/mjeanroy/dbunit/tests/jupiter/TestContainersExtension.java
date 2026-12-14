@@ -27,7 +27,6 @@ package com.github.mjeanroy.dbunit.tests.jupiter;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
-import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ConditionEvaluationResult;
 import org.junit.jupiter.api.extension.ExecutionCondition;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -38,17 +37,20 @@ import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.jupiter.api.extension.ParameterResolver;
 import org.junit.platform.commons.util.AnnotationUtils;
 import org.testcontainers.DockerClientFactory;
-import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.containers.MSSQLServerContainer;
 import org.testcontainers.containers.MariaDBContainer;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.containers.OracleContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.ext.ScriptUtils;
+import org.testcontainers.jdbc.JdbcDatabaseDelegate;
 import org.testcontainers.utility.DockerImageName;
 
 import java.lang.reflect.Parameter;
 import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -59,26 +61,35 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.extension.ConditionEvaluationResult.disabled;
 import static org.junit.jupiter.api.extension.ConditionEvaluationResult.enabled;
 
-/// A custom and simple JUnit Jupiter extension to start and shutdown an embedded database
-/// before all/after all tests.
-class TestContainersExtension implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback, ExecutionCondition, ParameterResolver {
+/// A custom and simple JUnit Jupiter extension providing a database container to a test class.
+///
+/// Starting a container is slow (especially with Oracle or MsSQL), so a container is started
+/// once per image, the first time a test class needs it, and is shared by all the following test
+/// classes using the same image: containers are stopped once all tests have been executed.
+///
+/// Since a container is shared, the database is reset before each test class: everything in the
+/// default schema is dropped, then the `sql/schema.sql` script is executed (unless disabled), so
+/// each test class starts with the same database as with a brand-new container.
+class TestContainersExtension implements BeforeAllCallback, AfterAllCallback, AfterEachCallback, ExecutionCondition, ParameterResolver {
 
 	private static final Namespace NAMESPACE = Namespace.create(TestContainersExtension.class);
 	private static final String CONTAINER_KEY = JdbcDatabaseContainer.class.getName();
 	private static final String CONNECTION_KEY = Connection.class.getName();
 	private static final String PROP_KEY = "prop";
+	private static final String INIT_SCRIPT = "sql/schema.sql";
 
-	private static final Map<String, Function<DockerImageName, JdbcDatabaseContainer<?>>> containers;
+	private static final Map<String, DbProduct> products;
 
 	static {
-		containers = new HashMap<>();
-		containers.put("mysql", MySQLContainer::new);
-		containers.put("postgres", PostgreSQLContainer::new);
-		containers.put("mariadb", MariaDBContainer::new);
-		containers.put("gvenzl/oracle-xe", OracleContainer::new);
-		containers.put("mcr.microsoft.com/mssql/server", (image) ->
-			new MSSQLServerContainer<>(image).acceptLicense()
-		);
+		products = new HashMap<>();
+		products.put("mysql", new DbProduct(MySQLContainer::new, TestContainersExtension::resetMySQL));
+		products.put("mariadb", new DbProduct(MariaDBContainer::new, TestContainersExtension::resetMySQL));
+		products.put("postgres", new DbProduct(PostgreSQLContainer::new, TestContainersExtension::resetPostgres));
+		products.put("gvenzl/oracle-xe", new DbProduct(OracleContainer::new, TestContainersExtension::resetOracle));
+		products.put("mcr.microsoft.com/mssql/server", new DbProduct(
+			(image) -> new MSSQLServerContainer<>(image).acceptLicense(),
+			TestContainersExtension::resetMsSQL
+		));
 	}
 
 	@Override
@@ -92,12 +103,8 @@ class TestContainersExtension implements BeforeAllCallback, AfterAllCallback, Be
 			closeConnection(context);
 		}
 		finally {
-			shutdownAndClean(context);
+			clean(context);
 		}
-	}
-
-	@Override
-	public void beforeEach(ExtensionContext context) {
 	}
 
 	@Override
@@ -148,13 +155,144 @@ class TestContainersExtension implements BeforeAllCallback, AfterAllCallback, Be
 		);
 	}
 
-	private static void shutdownAndClean(ExtensionContext context) {
-		try {
-			shutdown(context);
+	private static void initialize(ExtensionContext context) {
+		TestContainersTest annotation = findAnnotation(context);
+		String image = annotation.image();
+		DbProduct dbProduct = dbProduct(image);
+		JdbcDatabaseContainer<?> container = getOrStartContainer(context, image, dbProduct);
+
+		dbProduct.reset(container);
+		if (annotation.runInitScripts()) {
+			runInitScript(container);
 		}
-		finally {
-			getStore(context).remove(CONTAINER_KEY);
+
+		getStore(context).put(CONTAINER_KEY, container);
+
+		storeSystemProperty(context, annotation.urlProperty(), container.getJdbcUrl());
+		storeSystemProperty(context, annotation.usernameProperty(), container.getUsername());
+		storeSystemProperty(context, annotation.passwordProperty(), container.getPassword());
+	}
+
+	private static void clean(ExtensionContext context) {
+		// Do not stop the container: it is shared with the following test classes, and will be stopped
+		// once all tests have been executed.
+		getStore(context).remove(CONTAINER_KEY);
+
+		TestContainersTest annotation = findAnnotation(context);
+		resetSystemProperty(context, annotation.urlProperty());
+		resetSystemProperty(context, annotation.usernameProperty());
+		resetSystemProperty(context, annotation.passwordProperty());
+	}
+
+	/// Get the container already started for given image, or start it if it does not exist yet.
+	///
+	/// Containers are stored in the root context store: JUnit closes them (i.e. stops containers)
+	/// once all tests have been executed.
+	private static JdbcDatabaseContainer<?> getOrStartContainer(ExtensionContext context, String image, DbProduct dbProduct) {
+		Store rootStore = context.getRoot().getStore(NAMESPACE);
+		String key = CONTAINER_KEY + "." + image;
+		return rootStore.getOrComputeIfAbsent(key, k -> startContainer(image, dbProduct), SharedContainer.class).container;
+	}
+
+	private static SharedContainer startContainer(String image, DbProduct dbProduct) {
+		JdbcDatabaseContainer<?> container = dbProduct.containerFactory.apply(DockerImageName.parse(image));
+		container.start();
+		return new SharedContainer(container);
+	}
+
+	private static void runInitScript(JdbcDatabaseContainer<?> container) {
+		try (JdbcDatabaseDelegate delegate = new JdbcDatabaseDelegate(container, "")) {
+			ScriptUtils.runInitScript(delegate, INIT_SCRIPT);
 		}
+	}
+
+	private static void resetPostgres(JdbcDatabaseContainer<?> container) {
+		// Also drop types, sequences, etc.
+		try (Connection connection = createConnection(container)) {
+			execute(connection,
+				"DROP SCHEMA public CASCADE",
+				"CREATE SCHEMA public"
+			);
+		}
+		catch (SQLException ex) {
+			throw new AssertionError(ex);
+		}
+	}
+
+	private static void resetMySQL(JdbcDatabaseContainer<?> container) {
+		// The application user can only access the application database, drop it and create it again
+		// with the root user: the privileges of the application user on this database are kept.
+		String dbName = container.getDatabaseName();
+		try (Connection connection = createConnection(container, "root", container.getPassword())) {
+			execute(connection,
+				"DROP DATABASE IF EXISTS " + dbName,
+				"CREATE DATABASE " + dbName
+			);
+		}
+		catch (SQLException ex) {
+			throw new AssertionError(ex);
+		}
+	}
+
+	private static void resetMsSQL(JdbcDatabaseContainer<?> container) {
+		// Tables are created in the default database: drop foreign keys first, then the tables.
+		try (Connection connection = createConnection(container)) {
+			execute(connection,
+				"DECLARE @sql NVARCHAR(MAX) = N''; " +
+				"SELECT @sql += N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' DROP CONSTRAINT ' + QUOTENAME(fk.name) + N'; ' " +
+				"FROM sys.foreign_keys fk JOIN sys.tables t ON fk.parent_object_id = t.object_id WHERE t.is_ms_shipped = 0; " +
+				"EXEC sp_executesql @sql;",
+
+				"DECLARE @sql NVARCHAR(MAX) = N''; " +
+				"SELECT @sql += N'DROP TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N'; ' " +
+				"FROM sys.tables t WHERE t.is_ms_shipped = 0; " +
+				"EXEC sp_executesql @sql;"
+			);
+		}
+		catch (SQLException ex) {
+			throw new AssertionError(ex);
+		}
+	}
+
+	private static void resetOracle(JdbcDatabaseContainer<?> container) {
+		// Tables are created in the application user schema.
+		try (Connection connection = createConnection(container)) {
+			execute(connection,
+				"BEGIN " +
+				"  FOR t IN (SELECT table_name FROM user_tables) LOOP " +
+				"    EXECUTE IMMEDIATE 'DROP TABLE \"' || t.table_name || '\" CASCADE CONSTRAINTS PURGE'; " +
+				"  END LOOP; " +
+				"END;"
+			);
+		}
+		catch (SQLException ex) {
+			throw new AssertionError(ex);
+		}
+	}
+
+	private static void execute(Connection connection, String... queries) throws SQLException {
+		try (Statement statement = connection.createStatement()) {
+			for (String query : queries) {
+				statement.execute(query);
+			}
+		}
+	}
+
+	private static TestContainersTest findAnnotation(ExtensionContext context) {
+		Optional<TestContainersTest> maybeAnnotation = AnnotationUtils.findAnnotation(
+			context.getRequiredTestClass(),
+			TestContainersTest.class
+		);
+
+		if (!maybeAnnotation.isPresent()) {
+			throw new AssertionError("Cannot find @TestContainersTest annotation");
+		}
+
+		return maybeAnnotation.get();
+	}
+
+	private static Store getStore(ExtensionContext context) {
+		return context.getStore(NAMESPACE);
 	}
 
 	private static void closeConnection(ExtensionContext context) throws Exception {
@@ -176,99 +314,29 @@ class TestContainersExtension implements BeforeAllCallback, AfterAllCallback, Be
 		return createConnection(dbContainer);
 	}
 
-	@SuppressWarnings("rawtypes")
-	private static void initialize(ExtensionContext context) {
-		TestContainersTest annotation = findAnnotation(context);
-		String image = annotation.image();
-		boolean runInitScripts = annotation.runInitScripts();
-		JdbcDatabaseContainer container = startContainer(image, runInitScripts);
-
-		getStore(context).put(CONTAINER_KEY, container);
-
-		storeSystemProperty(context, annotation.urlProperty(), container.getJdbcUrl());
-		storeSystemProperty(context, annotation.usernameProperty(), container.getUsername());
-		storeSystemProperty(context, annotation.passwordProperty(), container.getPassword());
-	}
-
-	private static TestContainersTest findAnnotation(ExtensionContext context) {
-		Optional<TestContainersTest> maybeAnnotation = AnnotationUtils.findAnnotation(
-			context.getRequiredTestClass(),
-			TestContainersTest.class
-		);
-
-		if (!maybeAnnotation.isPresent()) {
-			throw new AssertionError("Cannot find @TestContainersTest annotation");
-		}
-
-		return maybeAnnotation.get();
-	}
-
-	@SuppressWarnings("rawtypes")
-	private static void shutdown(ExtensionContext context) {
-		try (GenericContainer container = getStore(context).remove(CONTAINER_KEY, GenericContainer.class)) {
-			if (container != null) {
-				container.stop();
-			}
-		}
-
-		TestContainersTest annotation = findAnnotation(context);
-		resetSystemProperty(context, annotation.urlProperty());
-		resetSystemProperty(context, annotation.usernameProperty());
-		resetSystemProperty(context, annotation.passwordProperty());
-	}
-
-	private static Store getStore(ExtensionContext context) {
-		return context.getStore(NAMESPACE);
-	}
-
-	@SuppressWarnings("rawtypes")
-	private static JdbcDatabaseContainer startContainer(String image, boolean runInitScripts) {
-		JdbcDatabaseContainer container = getContainer(image);
-
-		if (runInitScripts) {
-			container.withInitScript("sql/schema.sql");
-		}
-
-		container.start();
-		return container;
-	}
-
-	@SuppressWarnings("rawtypes")
-	private static JdbcDatabaseContainer getContainer(String image) {
-		return initContainer(image);
-	}
-
-	@SuppressWarnings("rawtypes")
-	private static JdbcDatabaseContainer initContainer(String image) {
-		DockerImageName dockerImage = DockerImageName.parse(image);
-		String dbProduct = dbProduct(image);
-
-		if (!containers.containsKey(dbProduct)) {
+	private static DbProduct dbProduct(String image) {
+		String name = image.split(":", 2)[0].toLowerCase(Locale.ROOT);
+		DbProduct dbProduct = products.get(name);
+		if (dbProduct == null) {
 			throw new AssertionError("Cannot start container for image: " + image);
 		}
 
-		return containers.get(dbProduct).apply(dockerImage);
-	}
-
-	private static String dbProduct(String image) {
-		return image.split(":", 2)[0].toLowerCase(Locale.ROOT);
+		return dbProduct;
 	}
 
 	private static void storeSystemProperty(ExtensionContext context, String name, String value) {
 		String currentValue = System.getProperty(name);
 		if (currentValue != null) {
-			String storeKey = PROP_KEY + "." + name;
 			Store store = getStore(context);
-			store.put(storeKey, currentValue);
+			store.put(storeKey(name), currentValue);
 		}
 
 		System.setProperty(name, value);
 	}
 
 	private static void resetSystemProperty(ExtensionContext context, String name) {
-		String storeKey = storeKey(name);
 		Store store = getStore(context);
-		String oldValue = store.remove(storeKey, String.class);
+		String oldValue = store.remove(storeKey(name), String.class);
 
 		if (oldValue == null) {
 			System.clearProperty(name);
@@ -292,21 +360,52 @@ class TestContainersExtension implements BeforeAllCallback, AfterAllCallback, Be
 	}
 
 	private static Connection createConnection(JdbcDatabaseContainer<?> container) {
+		return createConnection(container, container.getUsername(), container.getPassword());
+	}
+
+	private static Connection createConnection(JdbcDatabaseContainer<?> container, String user, String password) {
 		try {
-			return container.getJdbcDriverInstance().connect(
-				container.getJdbcUrl(),
-				jdbcProperties(container)
-			);
+			Properties properties = new Properties();
+			properties.setProperty("user", user);
+			properties.setProperty("password", password);
+			return container.getJdbcDriverInstance().connect(container.getJdbcUrl(), properties);
 		}
 		catch (Exception ex) {
 			throw new AssertionError(ex);
 		}
 	}
 
-	private static Properties jdbcProperties(JdbcDatabaseContainer<?> container) {
-		Properties properties = new Properties();
-		properties.setProperty("user", container.getUsername());
-		properties.setProperty("password", container.getPassword());
-		return properties;
+	/// Database product: how to create the container, and how to reset its database.
+	private static final class DbProduct {
+		private final Function<DockerImageName, JdbcDatabaseContainer<?>> containerFactory;
+		private final DbReset reset;
+
+		private DbProduct(Function<DockerImageName, JdbcDatabaseContainer<?>> containerFactory, DbReset reset) {
+			this.containerFactory = containerFactory;
+			this.reset = reset;
+		}
+
+		private void reset(JdbcDatabaseContainer<?> container) {
+			reset.reset(container);
+		}
+	}
+
+	@FunctionalInterface
+	private interface DbReset {
+		void reset(JdbcDatabaseContainer<?> container);
+	}
+
+	/// A container shared between test classes, stopped by JUnit once all tests have been executed.
+	private static final class SharedContainer implements Store.CloseableResource {
+		private final JdbcDatabaseContainer<?> container;
+
+		private SharedContainer(JdbcDatabaseContainer<?> container) {
+			this.container = container;
+		}
+
+		@Override
+		public void close() {
+			container.stop();
+		}
 	}
 }
