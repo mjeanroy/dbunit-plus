@@ -83,11 +83,12 @@ enum DataSetType {
 		}
 	},
 
-	/// Directory dataset, matching directories.
+	/// Directory dataset, matching directories (except CSV dataset directories, see [#CSV]): each supported
+	/// dataset file of the directory is loaded.
 	DIRECTORY {
 		@Override
 		boolean doMatch(Resource resource) {
-			return resource.isDirectory();
+			return resource.isDirectory() && !isCsvDirectory(resource);
 		}
 
 		@Override
@@ -96,25 +97,45 @@ enum DataSetType {
 		}
 	},
 
-	/// CSV dataset, matching files with the `.csv` extension: note that DbUnit CSV datasets are
-	/// read from the parent directory of the file (that must be available on the file system).
+	/// CSV dataset, using the DbUnit CSV format: a directory containing a `table-ordering.txt` file, listing
+	/// table names (one per line, in insertion order), and a `<table>.csv` file for each of these tables.
+	///
+	/// This type matches:
+	/// - Directories containing a `table-ordering.txt` file: the directory is loaded as a CSV dataset.
+	/// - Files with the `.csv` extension: since DbUnit cannot load a single CSV file, the **whole** parent
+	///   directory is loaded (i.e. all tables listed in its `table-ordering.txt` file, not only the given one).
+	///
+	/// Note that the directory must be available on the file system (i.e. not packaged in a JAR file).
 	CSV {
 		@Override
 		boolean doMatch(Resource resource) {
+			if (resource.isDirectory()) {
+				return isCsvDirectory(resource);
+			}
+
 			return resource.getFilename().toLowerCase().endsWith(".csv");
 		}
 
 		@Override
 		IDataSet doCreate(Resource resource) throws Exception {
 			final File file = resource.toFile();
-			final String parent = file.getParent();
-			final File parentDirectory = new File(parent);
-			return new CsvDataSet(parentDirectory);
+			final File directory = resource.isDirectory() ? file : file.getParentFile();
+			return new CsvDataSet(directory);
 		}
 	};
 
 	/// Class Logger.
 	private static final Logger log = Loggers.getLogger(DataSetType.class);
+
+	/// Check if given directory is a DbUnit CSV dataset directory, i.e. contains a `table-ordering.txt` file.
+	///
+	/// @param directory The directory.
+	/// @return `true` if `directory` contains a `table-ordering.txt` file, `false` otherwise.
+	private static boolean isCsvDirectory(Resource directory) {
+		return directory.listResources().stream().anyMatch(resource ->
+			!resource.isDirectory() && CsvDataSet.TABLE_ORDERING_FILE.equals(resource.getFilename())
+		);
+	}
 
 	/// Create type.
 	DataSetType() {

@@ -50,6 +50,11 @@ import java.lang.annotation.Target;
 ///
 /// Supported dataset file formats are XML (flat XML), JSON, YAML and CSV.
 ///
+/// CSV datasets use the DbUnit CSV format: a directory containing a `table-ordering.txt` file (listing table
+/// names, one per line, in insertion order) and a `<table>.csv` file for each table. Such a directory should be
+/// given as a whole (e.g. `"/dataset/csv"`). Note that giving a single CSV file (e.g. `"/dataset/csv/users.csv"`)
+/// also loads the whole directory, since DbUnit cannot load a single CSV file.
+///
 /// Example usage:
 ///
 /// ```
