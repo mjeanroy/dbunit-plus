@@ -147,8 +147,9 @@ public final class Strings {
 	/// - If `"name"` is available in given context, its value will be used.
 	/// - Otherwise, a warning is logged and the empty string is used as the replacement value.
 	///
-	/// Note that placeholder matching is greedy: everything between the first `prefix` and the
-	/// last `suffix` on the input is considered as the placeholder name.
+	/// The input may contain several placeholders (for example `"[host]:[port]"`): each placeholder ends at
+	/// the first `suffix` following its `prefix`. Replacement values are inserted as is, they are not
+	/// substituted again.
 	///
 	/// @param input Input.
 	/// @param prefix Placeholder prefix.
@@ -169,11 +170,12 @@ public final class Strings {
 			throw new IllegalArgumentException("Suffix cannot be blank");
 		}
 
+		// Use a reluctant quantifier, so that each placeholder ends at the first suffix.
 		Pattern pattern = Pattern.compile(
-			Pattern.quote(prefix) + "(.*)" + Pattern.quote(suffix)
+			Pattern.quote(prefix) + "(.*?)" + Pattern.quote(suffix)
 		);
 
-		String output = input;
+		StringBuffer output = new StringBuffer();
 		Matcher matcher = pattern.matcher(input);
 		while (matcher.find()) {
 			String name = matcher.group(1).trim();
@@ -182,9 +184,10 @@ public final class Strings {
 			}
 
 			String value = variables.getOrDefault(name, "");
-			output = output.replace(matcher.group(), value);
+			matcher.appendReplacement(output, Matcher.quoteReplacement(value));
 		}
 
-		return output;
+		matcher.appendTail(output);
+		return output.toString();
 	}
 }

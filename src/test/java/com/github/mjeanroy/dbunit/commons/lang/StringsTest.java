@@ -27,6 +27,7 @@ package com.github.mjeanroy.dbunit.commons.lang;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -174,6 +175,38 @@ class StringsTest {
 		String suffix = "}";
 		Map<String, String> variables = Collections.emptyMap();
 		assertThat(Strings.substitute(input, prefix, suffix, variables)).isEqualTo("");
+	}
+
+	@Test
+	void it_should_substitute_several_variables() {
+		String input = "jdbc:hsqldb:hsql://${host}:${port}/${db}";
+		String prefix = "${";
+		String suffix = "}";
+		Map<String, String> variables = new HashMap<>();
+		variables.put("host", "localhost");
+		variables.put("port", "9001");
+		variables.put("db", "test");
+		assertThat(Strings.substitute(input, prefix, suffix, variables)).isEqualTo("jdbc:hsqldb:hsql://localhost:9001/test");
+	}
+
+	@Test
+	void it_should_substitute_same_variable_several_times() {
+		String input = "${name} and ${ name }";
+		String prefix = "${";
+		String suffix = "}";
+		Map<String, String> variables = Collections.singletonMap("name", "John");
+		assertThat(Strings.substitute(input, prefix, suffix, variables)).isEqualTo("John and John");
+	}
+
+	@Test
+	void it_should_substitute_with_values_containing_special_characters() {
+		String input = "${password}@${host}";
+		String prefix = "${";
+		String suffix = "}";
+		Map<String, String> variables = new HashMap<>();
+		variables.put("password", "p$1\\${host}");
+		variables.put("host", "localhost");
+		assertThat(Strings.substitute(input, prefix, suffix, variables)).isEqualTo("p$1\\${host}@localhost");
 	}
 
 	@Test
