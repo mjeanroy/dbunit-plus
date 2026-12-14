@@ -25,12 +25,11 @@
 package com.github.mjeanroy.dbunit.commons.jdbc;
 
 import com.github.mjeanroy.dbunit.exception.JdbcException;
-import org.junit.jupiter.api.AfterEach;
+import com.github.mjeanroy.dbunit.tests.jupiter.EmbeddedDatabaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -39,26 +38,23 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import static com.github.mjeanroy.dbunit.tests.jupiter.EmbeddedDatabaseTest.Lifecycle.BEFORE_EACH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@EmbeddedDatabaseTest(
+	db = "jdbc-utils-test",
+	initScript = false,
+	lifecycle = BEFORE_EACH,
+	resolveConnection = true
+)
 class JdbcUtilsTest {
 
 	private Connection connection;
 
 	@BeforeEach
-	void setUp() throws SQLException {
-		connection = DriverManager.getConnection("jdbc:hsqldb:mem:jdbc-utils-test", "SA", "");
-	}
-
-	@AfterEach
-	void tearDown() throws SQLException {
-		try (Statement statement = connection.createStatement()) {
-			statement.execute("DROP SCHEMA PUBLIC CASCADE");
-		}
-		finally {
-			connection.close();
-		}
+	void setUp(Connection connection) {
+		this.connection = connection;
 	}
 
 	@Test

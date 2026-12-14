@@ -24,6 +24,7 @@
 
 package com.github.mjeanroy.dbunit.integration.spring.jupiter;
 
+import com.github.mjeanroy.dbunit.integration.spring.EmbeddedDatabaseConfiguration;
 import com.github.mjeanroy.dbunit.it.configuration.DbUnitTest;
 import com.github.mjeanroy.dbunit.tests.jupiter.FakeExtensionContext;
 import com.github.mjeanroy.dbunit.tests.jupiter.FakeParameterContext;
@@ -63,8 +64,13 @@ class DbUnitEmbeddedDatabaseExtensionTest {
 		extension.beforeAll(extensionContext);
 		extension.beforeEach(extensionContext);
 
-		verifyData(db.getConnection(), 2, 3);
-		verify(db, never()).shutdown();
+		try {
+			verifyData(db.getConnection(), 2, 3);
+			verify(db, never()).shutdown();
+		}
+		finally {
+			tearDown(extension, extensionContext);
+		}
 	}
 
 	@Test
@@ -107,12 +113,17 @@ class DbUnitEmbeddedDatabaseExtensionTest {
 		extension.beforeAll(extensionContext);
 		extension.beforeEach(extensionContext);
 
-		Parameter parameter = testMethod.getParameters()[0];
-		FakeParameterContext parameterContext = new FakeParameterContext(parameter);
-		assertThat(extension.supportsParameter(parameterContext, extensionContext)).isTrue();
+		try {
+			Parameter parameter = testMethod.getParameters()[0];
+			FakeParameterContext parameterContext = new FakeParameterContext(parameter);
+			assertThat(extension.supportsParameter(parameterContext, extensionContext)).isTrue();
 
-		Connection connection = (Connection) extension.resolveParameter(parameterContext, extensionContext);
-		verifyData(connection, 2, 3);
+			Connection connection = (Connection) extension.resolveParameter(parameterContext, extensionContext);
+			verifyData(connection, 2, 3);
+		}
+		finally {
+			tearDown(extension, extensionContext);
+		}
 	}
 
 	@Test
@@ -125,12 +136,17 @@ class DbUnitEmbeddedDatabaseExtensionTest {
 		extension.beforeAll(extensionContext);
 		extension.beforeEach(extensionContext);
 
-		Parameter parameter = testMethod.getParameters()[0];
-		FakeParameterContext parameterContext = new FakeParameterContext(parameter);
-		assertThat(extension.supportsParameter(parameterContext, extensionContext)).isTrue();
+		try {
+			Parameter parameter = testMethod.getParameters()[0];
+			FakeParameterContext parameterContext = new FakeParameterContext(parameter);
+			assertThat(extension.supportsParameter(parameterContext, extensionContext)).isTrue();
 
-		Connection connection = (Connection) extension.resolveParameter(parameterContext, extensionContext);
-		verifyData(connection, 2, 3);
+			Connection connection = (Connection) extension.resolveParameter(parameterContext, extensionContext);
+			verifyData(connection, 2, 3);
+		}
+		finally {
+			tearDown(extension, extensionContext);
+		}
 	}
 
 	@Test
@@ -149,11 +165,27 @@ class DbUnitEmbeddedDatabaseExtensionTest {
 		extension.beforeAll(extensionContext);
 		extension.beforeEach(extensionContext);
 
-		Parameter parameter = testMethod.getParameters()[0];
-		FakeParameterContext parameterContext = new FakeParameterContext(parameter);
+		try {
+			Parameter parameter = testMethod.getParameters()[0];
+			FakeParameterContext parameterContext = new FakeParameterContext(parameter);
 
-		assertThat(extension.supportsParameter(parameterContext, extensionContext)).isTrue();
-		assertThat(extension.resolveParameter(parameterContext, extensionContext)).isSameAs(db);
+			assertThat(extension.supportsParameter(parameterContext, extensionContext)).isTrue();
+			assertThat(extension.resolveParameter(parameterContext, extensionContext)).isSameAs(db);
+		}
+		finally {
+			tearDown(extension, extensionContext);
+		}
+	}
+
+	/// Run the extension tear-down methods: the embedded database is shut down, so nothing
+	/// remains once the test is over.
+	private static void tearDown(DbUnitEmbeddedDatabaseExtension extension, FakeExtensionContext extensionContext) {
+		try {
+			extension.afterEach(extensionContext);
+		}
+		finally {
+			extension.afterAll(extensionContext);
+		}
 	}
 
 	private static void verifyData(Connection connection, int countFoo, int countBar) {
@@ -164,6 +196,10 @@ class DbUnitEmbeddedDatabaseExtensionTest {
 
 	@SuppressWarnings("unused")
 	@DbUnitTest
+	@EmbeddedDatabaseConfiguration(scripts = {
+		"classpath:/sql/drop.sql",
+		"classpath:/sql/schema.sql"
+	})
 	private static class FixtureClass {
 		void test_method() {
 		}

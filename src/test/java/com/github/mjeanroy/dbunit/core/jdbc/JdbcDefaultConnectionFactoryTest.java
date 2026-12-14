@@ -25,6 +25,7 @@
 package com.github.mjeanroy.dbunit.core.jdbc;
 
 import com.github.mjeanroy.dbunit.exception.JdbcException;
+import com.github.mjeanroy.dbunit.tests.jupiter.EmbeddedDatabaseTest;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import nl.jqno.equalsverifier.Warning;
 import org.junit.jupiter.api.Test;
@@ -36,11 +37,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@EmbeddedDatabaseTest(db = "jdbc-default-connection-factory-test", initScript = false)
 class JdbcDefaultConnectionFactoryTest {
 
 	@Test
 	void it_should_create_connection() throws Exception {
-		String url = "jdbc:hsqldb:mem:database/testdb";
+		String url = "jdbc:hsqldb:mem:jdbc-default-connection-factory-test";
 		String user = "SA";
 		String password = "";
 
@@ -50,10 +52,10 @@ class JdbcDefaultConnectionFactoryTest {
 		when(configuration.getPassword()).thenReturn(password);
 
 		JdbcDefaultConnectionFactory factory = new JdbcDefaultConnectionFactory(configuration);
-		Connection connection = factory.getConnection();
-
-		assertThat(connection).isNotNull().isExactlyInstanceOf(ConnectionProxy.class);
-		assertThat(connection.getMetaData().getDriverName()).containsIgnoringCase("hsql");
+		try (Connection connection = factory.getConnection()) {
+			assertThat(connection).isNotNull().isExactlyInstanceOf(ConnectionProxy.class);
+			assertThat(connection.getMetaData().getDriverName()).containsIgnoringCase("hsql");
+		}
 	}
 
 	@Test

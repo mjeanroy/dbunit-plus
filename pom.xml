@@ -552,7 +552,6 @@
           <systemPropertyVariables>
             <java.util.logging.config.file>src/test/resources/logging.properties</java.util.logging.config.file>
           </systemPropertyVariables>
-          <reuseForks>false</reuseForks>
         </configuration>
       </plugin>
       <plugin>

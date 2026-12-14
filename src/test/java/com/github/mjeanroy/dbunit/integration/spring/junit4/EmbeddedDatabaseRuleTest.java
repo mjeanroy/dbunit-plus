@@ -43,7 +43,12 @@ class EmbeddedDatabaseRuleTest {
 	@Test
 	void it_should_create_default_rule() {
 		EmbeddedDatabaseRule rule = createRule();
-		assertThat(rule.getDb()).isNotNull();
+		try {
+			assertThat(rule.getDb()).isNotNull();
+		}
+		finally {
+			rule.getDb().shutdown();
+		}
 	}
 
 	@Test
