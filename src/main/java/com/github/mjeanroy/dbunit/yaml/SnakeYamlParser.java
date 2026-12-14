@@ -31,14 +31,13 @@ import java.util.Map;
 
 /// [YamlParser] implementation based on SnakeYAML.
 ///
-/// This parser delegates YAML deserialization to a shared
-/// [Yaml] instance from the SnakeYAML library.
 /// The YAML content is parsed into a `Map<String, Object>`
 /// representing the root YAML mapping.
 ///
-/// A singleton instance is exposed via [#getInstance()]. Note that SnakeYAML [Yaml]
-/// instances are not documented as thread-safe, so this parser should not be used
-/// concurrently from several threads.
+/// SnakeYAML [Yaml] instances are not thread-safe, so a new [Yaml] instance is created
+/// for each parse: this parser is stateless and can be used concurrently from several threads.
+///
+/// A singleton instance is exposed via [#getInstance()].
 class SnakeYamlParser extends AbstractYamlParser implements YamlParser {
 
 	/// Return the singleton instance of this parser.
@@ -48,28 +47,22 @@ class SnakeYamlParser extends AbstractYamlParser implements YamlParser {
 		return Holder.INSTANCE;
 	}
 
-	/// [Yaml] instance used to deserialize YAML content.
-	private final Yaml yaml;
-
 	/// Create a new [SnakeYamlParser].
 	///
 	/// Constructor is private to enforce singleton usage.
-	///
-	/// @param yaml The [Yaml] instance to use.
-	private SnakeYamlParser(Yaml yaml) {
-		this.yaml = yaml;
+	private SnakeYamlParser() {
 	}
 
 	@Override
 	protected Map<String, Object> doRead(Reader reader) {
+		// Yaml instances are not thread-safe: never share them between calls.
+		Yaml yaml = new Yaml();
 		return yaml.load(reader);
 	}
 
 	/// Lazy holder of the singleton instance (initialized on first access).
 	private static final class Holder {
 		/// The singleton instance.
-		private static final SnakeYamlParser INSTANCE = new SnakeYamlParser(
-			new Yaml()
-		);
+		private static final SnakeYamlParser INSTANCE = new SnakeYamlParser();
 	}
 }
