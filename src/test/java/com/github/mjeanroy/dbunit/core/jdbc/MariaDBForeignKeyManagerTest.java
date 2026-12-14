@@ -29,10 +29,15 @@ import com.github.mjeanroy.dbunit.tests.jupiter.TestContainersTest;
 import static com.github.mjeanroy.dbunit.tests.utils.TestContainersImages.MARIADB_10;
 
 @TestContainersTest(image = MARIADB_10, resolveConnection = true)
-class MariaDBForeignKeyManagerTest extends AbstractForeignKeyManagerTest {
+class MariaDBForeignKeyManagerTest extends AbstractMySQLForeignKeyManagerTest {
 
 	@Override
 	JdbcForeignKeyManager foreignKeyManager() {
 		return new MariaDBForeignKeyManager();
+	}
+
+	@Override
+	JdbcForeignKeyManager foreignKeyManager(String otherDatabase, String... otherDatabases) {
+		return new MariaDBForeignKeyManager(otherDatabase, otherDatabases);
 	}
 }

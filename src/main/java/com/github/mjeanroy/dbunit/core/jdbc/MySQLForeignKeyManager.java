@@ -29,18 +29,46 @@ import com.github.mjeanroy.dbunit.commons.jdbc.ResultSetMapFunction;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notBlank;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notEmpty;
+import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
+import static java.util.Collections.emptyList;
+import static java.util.Collections.nCopies;
 import static java.util.Collections.singletonList;
+import static java.util.Collections.unmodifiableList;
 
 /// Implementation of [JdbcForeignKeyManager] for MySQL DBMS.
 ///
-/// Foreign keys (from all schemas visible to the connection user) are dropped when disabled, and re-created
+/// Foreign keys of the current database (i.e. `DATABASE()`) are dropped when disabled, and re-created
 /// (with the same columns, references and update/delete rules) when enabled.
-public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignKeyManager<MySQLForeignKeyManager.ForeignKeyConstraint> {
+///
+/// Note that in MySQL, a schema is a database: by default, foreign keys of other databases on the same server
+/// are never changed, even if the connection user can see them. If your datasets also load tables of other
+/// databases (i.e. tables with a qualified name such as `other_db.users`), these databases must be explicitly
+/// listed, using [#MySQLForeignKeyManager(String, String...)]. For example:
+///
+/// ```
+///   // A foreign key manager handling foreign keys of the current database, and of "other_db".
+///   public class AppForeignKeyManager extends MySQLForeignKeyManager {
+///     public AppForeignKeyManager() {
+///       super("other_db");
+///     }
+///   }
+///
+///   @DbUnitConfig(qualifiedTableNames = true, fkManagers = AppForeignKeyManager.class)
+///   @DbUnitDataSet("/dataset")
+///   class MyDaoTest {
+///     // ...
+///   }
+/// ```
+///
+/// Note that the connection user must be allowed to alter tables of all these databases.
+public class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignKeyManager<MySQLForeignKeyManager.ForeignKeyConstraint> {
 
 	/// Name of the column containing the constraint schema.
 	private static final String C_CONSTRAINT_SCHEMA = "constraint_schema";
@@ -66,8 +94,36 @@ public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 	/// Function used to map introspection query results.
 	private static final ForeignKeyConstraintsMapFunction mapFunction = new ForeignKeyConstraintsMapFunction();
 
-	/// Create FK Manager.
+	/// Other databases (in addition to the current one) whose foreign keys are handled.
+	private final List<String> otherDatabases;
+
+	/// Create FK Manager, handling foreign keys of the current database only.
 	public MySQLForeignKeyManager() {
+		this.otherDatabases = emptyList();
+	}
+
+	/// Create FK Manager, handling foreign keys of the current database and of given other databases.
+	///
+	/// This is useful when datasets also load tables of other databases (on the same server), using
+	/// qualified table names (such as `other_db.users`): see the class documentation for an example.
+	///
+	/// Note that the connection user must be allowed to alter tables of all these databases.
+	///
+	/// @param otherDatabase Name of another database (in addition to the current one) whose foreign keys must
+	/// be disabled and re-enabled.
+	/// @param otherDatabases Names of more databases (optional) whose foreign keys must be disabled and re-enabled.
+	/// @throws NullPointerException If `otherDatabases`, or one of the names, is `null`.
+	/// @throws IllegalArgumentException If one of the names is empty or blank.
+	public MySQLForeignKeyManager(String otherDatabase, String... otherDatabases) {
+		notNull(otherDatabases, "Other databases must not be null");
+
+		List<String> databases = new ArrayList<>(otherDatabases.length + 1);
+		databases.add(notBlank(otherDatabase, "Database name must not be blank"));
+		for (String database : otherDatabases) {
+			databases.add(notBlank(database, "Database name must not be blank"));
+		}
+
+		this.otherDatabases = unmodifiableList(databases);
 	}
 
 	@Override
@@ -86,6 +142,10 @@ public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 				" GROUP_CONCAT(KCU.REFERENCED_COLUMN_NAME ORDER BY KCU.ORDINAL_POSITION) AS %s " +
 				"FROM information_schema.KEY_COLUMN_USAGE KCU " +
 				"INNER JOIN information_schema.REFERENTIAL_CONSTRAINTS RC ON RC.CONSTRAINT_NAME = KCU.CONSTRAINT_NAME AND RC.CONSTRAINT_SCHEMA = KCU.CONSTRAINT_SCHEMA " +
+				// In MySQL, a schema is a database: only handle foreign keys of the current database (and of explicitly
+				// listed databases), never foreign keys of other databases on the same server (that the user may
+				// not be allowed to alter).
+				"WHERE KCU.CONSTRAINT_SCHEMA IN (DATABASE()%s) " +
 				"GROUP BY" +
 				" %s," +
 				" %s," +
@@ -95,7 +155,7 @@ public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 				" %s," +
 				" %s," +
 				" %s " +
-				"ORDER BY %s;",
+				"ORDER BY %s",
 
 			// Select
 			C_CONSTRAINT_SCHEMA,
@@ -108,6 +168,9 @@ public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 			C_DELETE_RULE,
 			C_TABLE_COLUMNS,
 			C_REFERENCED_TABLE_COLUMNS,
+
+			// Where: one placeholder for each other database.
+			String.join("", nCopies(otherDatabases.size(), ", ?")),
 
 			// Group by
 			C_CONSTRAINT_SCHEMA,
@@ -126,6 +189,7 @@ public final class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignK
 		return executeQuery(
 			connection,
 			query,
+			otherDatabases,
 			mapFunction
 		);
 	}

@@ -29,6 +29,7 @@ import com.github.mjeanroy.dbunit.loggers.Logger;
 import com.github.mjeanroy.dbunit.loggers.Loggers;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -92,6 +93,45 @@ public final class JdbcUtils {
 		}
 		finally {
 			log.debug("Query executed: {}", query);
+		}
+	}
+
+	/// Execute SQL query with given parameters and return the mapped results.
+	///
+	/// The query is executed with a [PreparedStatement]: each parameter is bound, in order, to a `?` placeholder
+	/// of the query. The [ResultSet] (and its statement) is closed once all rows have been mapped.
+	///
+	/// @param connection JDBC Connection.
+	/// @param query SQL Query, with one `?` placeholder for each parameter.
+	/// @param parameters The query parameters.
+	/// @param mapFunction The result set mapping function, executed for each returned row.
+	/// @param <T> Type of results being returned.
+	/// @return Mapped results, in the order they were returned by the database.
+	/// @throws JdbcException If the SQL query cannot be executed, or if a row cannot be mapped.
+	public static <T> List<T> executeQuery(Connection connection, String query, List<?> parameters, ResultSetMapFunction<T> mapFunction) {
+		log.debug("Executing query: {} with parameters: {}", query, parameters);
+
+		try (PreparedStatement statement = connection.prepareStatement(query)) {
+			for (int i = 0; i < parameters.size(); i++) {
+				statement.setObject(i + 1, parameters.get(i));
+			}
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+				log.debug("Extracting query results");
+
+				int i = 0;
+				List<T> outputs = new ArrayList<>();
+				while (resultSet.next()) {
+					log.debug("Extracting query result #{}", i++);
+					outputs.add(mapFunction.apply(resultSet));
+				}
+
+				return outputs;
+			}
+		}
+		catch (Exception ex) {
+			log.error("Error while executing query: {} with parameters: {}", query, parameters);
+			throw new JdbcException("Cannot execute query: " + query, ex);
 		}
 	}
 

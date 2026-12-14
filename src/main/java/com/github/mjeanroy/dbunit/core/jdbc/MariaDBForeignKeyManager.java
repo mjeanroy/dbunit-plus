@@ -29,15 +29,31 @@ import java.sql.Connection;
 /// Implementation of [JdbcForeignKeyManager] for MariaDB DBMS.
 ///
 /// MariaDB being a fork of MySQL, this implementation delegates to [MySQLForeignKeyManager].
-public final class MariaDBForeignKeyManager implements JdbcForeignKeyManager {
+/// As with MySQL, only foreign keys of the current database are changed by default: other databases can be
+/// explicitly listed using [#MariaDBForeignKeyManager(String, String...)] (see [MySQLForeignKeyManager] for an example).
+public class MariaDBForeignKeyManager implements JdbcForeignKeyManager {
 
 	/// The internal manager: MariaDB is "just" a fork of MySQL, so it's a "MySQL" like engine.
 	/// Let's reuse the MySQL implementation.
 	private final MySQLForeignKeyManager fkManager;
 
-	/// Create FK Manager.
+	/// Create FK Manager, handling foreign keys of the current database only.
 	public MariaDBForeignKeyManager() {
 		fkManager = new MySQLForeignKeyManager();
+	}
+
+	/// Create FK Manager, handling foreign keys of the current database and of given other databases.
+	///
+	/// Note that the connection user must be allowed to alter tables of all these databases.
+	///
+	/// @param otherDatabase Name of another database (in addition to the current one) whose foreign keys must
+	/// be disabled and re-enabled.
+	/// @param otherDatabases Names of more databases (optional) whose foreign keys must be disabled and re-enabled.
+	/// @throws NullPointerException If `otherDatabases`, or one of the names, is `null`.
+	/// @throws IllegalArgumentException If one of the names is empty or blank.
+	/// @see MySQLForeignKeyManager#MySQLForeignKeyManager(String, String...)
+	public MariaDBForeignKeyManager(String otherDatabase, String... otherDatabases) {
+		fkManager = new MySQLForeignKeyManager(otherDatabase, otherDatabases);
 	}
 
 	@Override

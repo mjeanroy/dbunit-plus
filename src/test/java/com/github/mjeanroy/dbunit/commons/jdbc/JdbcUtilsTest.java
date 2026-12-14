@@ -116,6 +116,25 @@ class JdbcUtilsTest {
 	}
 
 	@Test
+	void it_should_execute_query_with_parameters() throws SQLException {
+		JdbcUtils.executeQueries(connection, Arrays.asList(
+			"CREATE TABLE foo (id INT, name VARCHAR(10))",
+			"INSERT INTO foo VALUES (1, 'a')",
+			"INSERT INTO foo VALUES (2, 'b')",
+			"INSERT INTO foo VALUES (3, 'c')"
+		));
+
+		List<Integer> ids = JdbcUtils.executeQuery(
+			connection,
+			"SELECT id FROM foo WHERE name IN (?, ?) ORDER BY id",
+			Arrays.asList("a", "c"),
+			rs -> rs.getInt("id")
+		);
+
+		assertThat(ids).containsExactly(1, 3);
+	}
+
+	@Test
 	void it_should_fail_with_invalid_query() {
 		assertThatThrownBy(() -> JdbcUtils.executeQuery(connection, "SELECT * FROM unknown", rs -> rs.getInt(1)))
 			.isInstanceOf(JdbcException.class)

@@ -29,10 +29,15 @@ import com.github.mjeanroy.dbunit.tests.jupiter.TestContainersTest;
 import static com.github.mjeanroy.dbunit.tests.utils.TestContainersImages.MYSQL_57;
 
 @TestContainersTest(image = MYSQL_57, resolveConnection = true)
-class MySQLForeignKeyManagerTest extends AbstractForeignKeyManagerTest {
+class MySQLForeignKeyManagerTest extends AbstractMySQLForeignKeyManagerTest {
 
 	@Override
 	JdbcForeignKeyManager foreignKeyManager() {
 		return new MySQLForeignKeyManager();
+	}
+
+	@Override
+	JdbcForeignKeyManager foreignKeyManager(String otherDatabase, String... otherDatabases) {
+		return new MySQLForeignKeyManager(otherDatabase, otherDatabases);
 	}
 }
