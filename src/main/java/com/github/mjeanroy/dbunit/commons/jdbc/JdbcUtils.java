@@ -61,35 +61,9 @@ public final class JdbcUtils {
 		}
 	}
 
-	/// Execute SQL query and return the result.
-	///
-	/// **Important**: the returned [ResultSet] (and its statement) is not closed by this method,
-	/// it is the responsibility of the caller to close it.
-	///
-	/// @param connection JDBC Connection.
-	/// @param query SQL Query.
-	/// @return JDBC Result Set.
-	/// @throws JdbcException If the SQL query cannot be executed.
-	public static ResultSet executeQuery(Connection connection, String query) {
-		log.debug("Executing query: {}", query);
-
-		try {
-			ResultSet resultSet = connection.createStatement().executeQuery(query);
-			log.debug("Query successfully executed: {}", query);
-			return resultSet;
-		}
-		catch (Exception ex) {
-			log.error("Error while executing query: {}", query);
-			throw new JdbcException("Cannot execute query: " + query, ex);
-		}
-		finally {
-			log.debug("Query executed: {}", query);
-		}
-	}
-
 	/// Execute SQL query and return the mapped results.
 	///
-	/// The [ResultSet] is closed once all rows have been mapped.
+	/// The [ResultSet] (and its statement) is closed once all rows have been mapped.
 	///
 	/// @param connection JDBC Connection.
 	/// @param query SQL Query.
@@ -100,7 +74,7 @@ public final class JdbcUtils {
 	public static <T> List<T> executeQuery(Connection connection, String query, ResultSetMapFunction<T> mapFunction) {
 		log.debug("Executing query: {}", query);
 
-		try (ResultSet resultSet = connection.createStatement().executeQuery(query)) {
+		try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(query)) {
 			log.debug("Extracting query results");
 
 			int i = 0;
