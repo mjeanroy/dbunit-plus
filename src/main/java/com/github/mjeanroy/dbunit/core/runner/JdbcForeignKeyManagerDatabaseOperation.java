@@ -31,110 +31,131 @@ import com.github.mjeanroy.dbunit.loggers.Loggers;
 import org.dbunit.DatabaseUnitException;
 import org.dbunit.database.IDatabaseConnection;
 import org.dbunit.dataset.IDataSet;
-import org.dbunit.operation.CompositeOperation;
 import org.dbunit.operation.DatabaseOperation;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
+import static java.util.Collections.unmodifiableList;
 
-/// DbUnit [DatabaseOperation] used to disable/enable foreign keys using a [JdbcForeignKeyManager].
+/// DbUnit [DatabaseOperation] that runs a database operation with foreign keys disabled, using
+/// [JdbcForeignKeyManager] instances.
 ///
-/// This operation is stateful: it disables foreign keys the first time it is executed, re-enables
-/// them the second time it is executed, and so on.
+/// Foreign keys are always re-enabled once they have been disabled, even if the database operation fails:
+/// otherwise, they would stay disabled for the following tests.
 class JdbcForeignKeyManagerDatabaseOperation extends DatabaseOperation {
 
 	/// Class logger.
 	private static final Logger log = Loggers.getLogger(JdbcForeignKeyManagerDatabaseOperation.class);
 
-	/// Create a composite database operation that:
+	/// Create a database operation that:
 	/// 1. Disables foreign keys, using all given foreign key managers.
 	/// 2. Executes given operation.
-	/// 3. Re-enables foreign keys, using all given foreign key managers.
+	/// 3. Re-enables foreign keys, using all given foreign key managers, even if step 2 fails.
 	///
 	/// @param operation The database operation, may be `null`.
 	/// @param fkManagers The foreign key managers, may be `null` or empty.
-	/// @return The composite operation, or `operation` if there is no foreign key manager.
+	/// @return The new operation, or `operation` if there is no foreign key manager.
 	static DatabaseOperation merge(DatabaseOperation operation, List<JdbcForeignKeyManager> fkManagers) {
-		log.debug("Create composite database operation with foreign key managers: {}", fkManagers);
+		log.debug("Create database operation with foreign key managers: {}", fkManagers);
 
 		if (fkManagers == null || fkManagers.isEmpty()) {
 			log.debug("No foreign key managers detected, using database operation: {}", operation);
 			return operation;
 		}
 
-		List<JdbcForeignKeyManagerDatabaseOperation> fkManagerOperations = fkManagers.stream()
-			.map(JdbcForeignKeyManagerDatabaseOperation::new)
-			.collect(Collectors.toList());
-
-		int size = fkManagerOperations.size() * 2;
-		if (operation != null) {
-			size++;
-		}
-
-		DatabaseOperation[] operations = new DatabaseOperation[size];
-		int i = 0;
-
-		for (JdbcForeignKeyManagerDatabaseOperation fkManagerOperation : fkManagerOperations) {
-			log.debug("Adding foreign key manager operation (first step): {}", fkManagerOperation);
-			operations[i++] = fkManagerOperation;
-		}
-
-		if (operation != null) {
-			log.debug("Adding database operation: {}", operation);
-			operations[i++] = operation;
-		}
-
-		for (JdbcForeignKeyManagerDatabaseOperation fkManagerOperation : fkManagerOperations) {
-			log.debug("Adding foreign key manager operation (second step): {}", fkManagerOperation);
-			operations[i++] = fkManagerOperation;
-		}
-
-		log.debug("Creating composite list of database operations: {}", (Object) operations);
-		return new CompositeOperation(
-			operations
-		);
+		return new JdbcForeignKeyManagerDatabaseOperation(operation, fkManagers);
 	}
 
-	/// The foreign key manager.
-	private final JdbcForeignKeyManager fkManager;
+	/// The database operation to run with foreign keys disabled, may be `null`.
+	private final DatabaseOperation operation;
 
-	/// Flag to know if foreign keys are currently disabled.
-	private boolean applied;
+	/// The foreign key managers.
+	private final List<JdbcForeignKeyManager> fkManagers;
 
 	/// Create operation.
 	///
-	/// @param fkManager The foreign key manager.
-	/// @throws NullPointerException If `fkManager` is `null`.
-	private JdbcForeignKeyManagerDatabaseOperation(JdbcForeignKeyManager fkManager) {
-		this.fkManager = notNull(fkManager, "Foreign key manager must be defined");
+	/// @param operation The database operation, may be `null`.
+	/// @param fkManagers The foreign key managers.
+	/// @throws NullPointerException If `fkManagers` is `null`.
+	private JdbcForeignKeyManagerDatabaseOperation(DatabaseOperation operation, List<JdbcForeignKeyManager> fkManagers) {
+		this.operation = operation;
+		this.fkManagers = unmodifiableList(new ArrayList<>(notNull(fkManagers, "Foreign key managers must be defined")));
 	}
 
 	@Override
-	public synchronized void execute(IDatabaseConnection dbConnection, IDataSet dataSet) throws DatabaseUnitException, SQLException {
-		Connection connection = dbConnection.getConnection();
+	public void execute(IDatabaseConnection dbConnection, IDataSet dataSet) throws DatabaseUnitException, SQLException {
+		final Connection connection = dbConnection.getConnection();
 
-		// Toggle depending on the internal state.
-		if (applied) {
-			log.debug("Enabling database FK constraints");
-			fkManager.enable(connection);
+		// Keep track of the managers that disabled foreign keys: these are the ones to re-enable.
+		final List<JdbcForeignKeyManager> disabledFkManagers = new ArrayList<>(fkManagers.size());
+
+		try {
+			for (JdbcForeignKeyManager fkManager : fkManagers) {
+				log.debug("Disabling database FK constraints with: {}", fkManager);
+				fkManager.disable(connection);
+				disabledFkManagers.add(fkManager);
+			}
+
+			if (operation != null) {
+				log.debug("Executing database operation: {}", operation);
+				operation.execute(dbConnection, dataSet);
+			}
 		}
-		else {
-			log.debug("Disabling database FK constraints");
-			fkManager.disable(connection);
+		catch (Exception ex) {
+			// Re-enable foreign keys, but do not hide the original failure.
+			final Exception enableFailure = enable(disabledFkManagers, connection);
+			if (enableFailure != null) {
+				ex.addSuppressed(enableFailure);
+			}
+
+			throw ex;
 		}
 
-		applied = !applied;
+		final Exception enableFailure = enable(disabledFkManagers, connection);
+		if (enableFailure instanceof SQLException) {
+			throw (SQLException) enableFailure;
+		}
+
+		if (enableFailure != null) {
+			throw (RuntimeException) enableFailure;
+		}
+	}
+
+	/// Re-enable foreign keys with each given manager: each manager is tried, even if a previous one fails.
+	///
+	/// @param fkManagers The foreign key managers.
+	/// @param connection The SQL connection.
+	/// @return The first failure (with the next ones added as suppressed exceptions), or `null` if all succeed.
+	private static Exception enable(List<JdbcForeignKeyManager> fkManagers, Connection connection) {
+		Exception failure = null;
+
+		for (JdbcForeignKeyManager fkManager : fkManagers) {
+			try {
+				log.debug("Enabling database FK constraints with: {}", fkManager);
+				fkManager.enable(connection);
+			}
+			catch (SQLException | RuntimeException ex) {
+				if (failure == null) {
+					failure = ex;
+				}
+				else {
+					failure.addSuppressed(ex);
+				}
+			}
+		}
+
+		return failure;
 	}
 
 	@Override
 	public String toString() {
 		return ToStringBuilder.create(getClass())
-			.append("fkManager", fkManager)
-			.append("applied", applied)
+			.append("operation", operation)
+			.append("fkManagers", fkManagers)
 			.build();
 	}
 }
