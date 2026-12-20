@@ -37,11 +37,13 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.sql.Connection;
+import java.sql.Statement;
 
 import static com.github.mjeanroy.dbunit.tests.db.TestDbUtils.countMovies;
 import static com.github.mjeanroy.dbunit.tests.db.TestDbUtils.countUsers;
 import static com.github.mjeanroy.dbunit.tests.utils.TestUtils.lookupMethod;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -95,6 +97,32 @@ class DbUnitEmbeddedDatabaseExtensionTest {
 		verify(db, never()).shutdown();
 
 		extension.afterAll(extensionContext);
+		verify(db).shutdown();
+	}
+
+	@Test
+	void it_should_stop_database_even_if_dbunit_tear_down_fails() throws Exception {
+		EmbeddedDatabase db = spy(new EmbeddedDatabaseBuilder()
+			.setType(EmbeddedDatabaseType.HSQL)
+			.addScript("classpath:/sql/drop.sql")
+			.addScript("classpath:/sql/schema.sql")
+			.build());
+
+		DbUnitEmbeddedDatabaseExtension extension = new DbUnitEmbeddedDatabaseExtension(db);
+		FixtureClass testInstance = new FixtureClass();
+		Method testMethod = lookupMethod(FixtureClass.class, "test_method");
+		FakeExtensionContext extensionContext = new FakeExtensionContext(testInstance, testMethod);
+
+		// Per-method mode: the embedded database is started in beforeEach and shut down in afterEach.
+		extension.beforeEach(extensionContext);
+		verifyData(db.getConnection(), 2, 3);
+
+		// Drop all tables, so that the DbUnit tear-down operation fails.
+		try (Connection connection = db.getConnection(); Statement statement = connection.createStatement()) {
+			statement.execute("DROP SCHEMA PUBLIC CASCADE");
+		}
+
+		assertThatThrownBy(() -> extension.afterEach(extensionContext)).isInstanceOf(RuntimeException.class);
 		verify(db).shutdown();
 	}
 

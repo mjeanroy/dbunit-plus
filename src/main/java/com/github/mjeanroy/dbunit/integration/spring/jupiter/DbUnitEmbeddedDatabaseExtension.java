@@ -200,11 +200,39 @@ public class DbUnitEmbeddedDatabaseExtension implements BeforeAllCallback, After
 		final DbUnitExtension dbUnitExtension = getDbUnitExtension(store);
 
 		if (afterAll) {
-			dbUnitExtension.afterAll(context);
-			dbExtension.afterAll(context);
+			runAfterAll(context, dbExtension, dbUnitExtension);
 		}
 		else {
+			runAfterEach(context, dbExtension, dbUnitExtension);
+		}
+	}
+
+	/// Run the `afterAll` tear-down of both delegated extensions: the embedded database is
+	/// always shut down, even if the DbUnit tear-down fails.
+	///
+	/// @param context The test extension context.
+	/// @param dbExtension The embedded database extension.
+	/// @param dbUnitExtension The DbUnit extension.
+	private static void runAfterAll(ExtensionContext context, EmbeddedDatabaseExtension dbExtension, DbUnitExtension dbUnitExtension) {
+		try {
+			dbUnitExtension.afterAll(context);
+		}
+		finally {
+			dbExtension.afterAll(context);
+		}
+	}
+
+	/// Run the `afterEach` tear-down of both delegated extensions: the embedded database is
+	/// always shut down, even if the DbUnit tear-down fails.
+	///
+	/// @param context The test extension context.
+	/// @param dbExtension The embedded database extension.
+	/// @param dbUnitExtension The DbUnit extension.
+	private static void runAfterEach(ExtensionContext context, EmbeddedDatabaseExtension dbExtension, DbUnitExtension dbUnitExtension) {
+		try {
 			dbUnitExtension.afterEach(context);
+		}
+		finally {
 			dbExtension.afterEach(context);
 		}
 	}
