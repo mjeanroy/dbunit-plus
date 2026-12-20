@@ -72,7 +72,8 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 /// This extension can also be used with [RegisterExtension] annotation as a static field or as an instance field.
 ///
 /// This extension also supports injection of [Connection] parameters in test methods: a new connection is created
-/// for each parameter, and the test is responsible for closing it.
+/// for each parameter, and it is automatically closed when the test (or the test class, for a constructor or a
+/// `@BeforeAll`/`@AfterAll` method) is over.
 ///
 /// Here is an example:
 ///
@@ -91,9 +92,6 @@ public class DbUnitExtension implements BeforeAllCallback, AfterAllCallback, Bef
 
 	/// The namespace in which extension data will be stored.
 	private static final Namespace NAMESPACE = Namespace.create(DbUnitExtension.class.getName());
-
-	/// The key of the [DbUnitRunner] instance in the internal store.
-	private static final String DB_UNIT_RUNNER_KEY = "dbUnitRunner";
 
 	/// The JDBC Connection Factory to use, may be `null` (in this case, it is extracted from the test class annotations).
 	private final JdbcConnectionFactory connectionFactory;
@@ -138,7 +136,7 @@ public class DbUnitExtension implements BeforeAllCallback, AfterAllCallback, Bef
 
 	@Override
 	public void afterAll(ExtensionContext context) {
-		getStore(context).remove(DB_UNIT_RUNNER_KEY);
+		clearStore(getStore(context), getTestClass(context));
 	}
 
 	@Override
@@ -177,7 +175,13 @@ public class DbUnitExtension implements BeforeAllCallback, AfterAllCallback, Bef
 		final Store store = getStore(extensionContext);
 		final Class<?> testClass = getTestClass(extensionContext);
 		final DbUnitRunner dbUnitRunner = getOrInitializeDbUnitExtensionContext(store, testClass);
-		return dbUnitRunner.getConnection();
+		final Connection connection = dbUnitRunner.getConnection();
+
+		// Register the connection in the store of the current context: JUnit closes it when this context is over.
+		// The connection itself is the key, so each injected connection has its own entry.
+		store.put(connection, new ClosableConnection(connection));
+
+		return connection;
 	}
 
 	/// Get or create DbUnit runner from internal store.
@@ -212,6 +216,29 @@ public class DbUnitExtension implements BeforeAllCallback, AfterAllCallback, Bef
 	/// @return The internal store.
 	private static Store getStore(ExtensionContext context) {
 		return context.getStore(NAMESPACE);
+	}
+
+	/// Wrap a [Connection] injected as a parameter, so that JUnit closes it when the context is over.
+	///
+	/// This implements [Store.CloseableResource] (and not only [AutoCloseable]) to support JUnit Jupiter
+	/// versions older than 5.13, which close only [Store.CloseableResource] values.
+	@SuppressWarnings("deprecation")
+	private static final class ClosableConnection implements Store.CloseableResource {
+
+		/// The connection to close.
+		private final Connection connection;
+
+		/// Create the wrapper.
+		///
+		/// @param connection The connection to close.
+		private ClosableConnection(Connection connection) {
+			this.connection = connection;
+		}
+
+		@Override
+		public void close() throws Exception {
+			connection.close();
+		}
 	}
 
 	/// Function creating [DbUnitRunner] for a given test class.

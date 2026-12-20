@@ -26,6 +26,7 @@ package com.github.mjeanroy.dbunit.integration.jupiter;
 
 import com.github.mjeanroy.dbunit.core.annotations.DbUnitConnection;
 import com.github.mjeanroy.dbunit.core.annotations.DbUnitDataSet;
+import com.github.mjeanroy.dbunit.core.annotations.DbUnitInit;
 import com.github.mjeanroy.dbunit.core.annotations.DbUnitSetup;
 import com.github.mjeanroy.dbunit.core.annotations.DbUnitTearDown;
 import com.github.mjeanroy.dbunit.core.operation.DbUnitOperation;
@@ -36,6 +37,12 @@ import com.github.mjeanroy.dbunit.tests.jupiter.FakeParameterContext;
 import com.github.mjeanroy.dbunit.tests.jupiter.FakeStore;
 import org.hsqldb.jdbc.JDBCConnection;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.platform.launcher.Launcher;
+import org.junit.platform.launcher.LauncherDiscoveryRequest;
+import org.junit.platform.launcher.core.LauncherFactory;
+import org.junit.platform.launcher.listeners.SummaryGeneratingListener;
+import org.junit.platform.launcher.listeners.TestExecutionSummary;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 
 import java.lang.reflect.Method;
@@ -47,6 +54,8 @@ import static com.github.mjeanroy.dbunit.tests.jupiter.EmbeddedDatabaseTest.Life
 import static com.github.mjeanroy.dbunit.tests.utils.TestDatasets.XML_DATASET;
 import static com.github.mjeanroy.dbunit.tests.utils.TestUtils.lookupMethod;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
+import static org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder.request;
 
 @EmbeddedDatabaseTest(lifecycle = BEFORE_EACH)
 class DbUnitExtensionTest {
@@ -108,6 +117,20 @@ class DbUnitExtensionTest {
 
 		extension.afterEach(extensionContext);
 		verifyEmptyStore(db, extensionContext);
+
+		extension.afterAll(extensionContext);
+		verifyEmptyStore(db, extensionContext);
+	}
+
+	@Test
+	void it_should_clean_store_after_all_tests_without_running_any_test(EmbeddedDatabase db) throws Exception {
+		DbUnitExtension extension = new DbUnitExtension();
+		TestFixtures testInstance = new TestFixtures();
+		Method testMethod = null;
+		FakeExtensionContext extensionContext = new FakeExtensionContext(testInstance, testMethod);
+
+		extension.beforeAll(extensionContext);
+		verifyState(db, extensionContext, 0);
 
 		extension.afterAll(extensionContext);
 		verifyEmptyStore(db, extensionContext);
@@ -176,6 +199,24 @@ class DbUnitExtensionTest {
 		verifyData(connection, 2);
 	}
 
+	@Test
+	void it_should_close_injected_connection_after_test() throws Exception {
+		ConnectionParameterFixture.injectedConnection = null;
+
+		LauncherDiscoveryRequest request = request().selectors(selectClass(ConnectionParameterFixture.class)).build();
+		SummaryGeneratingListener listener = new SummaryGeneratingListener();
+		Launcher launcher = LauncherFactory.create();
+		launcher.execute(request, listener);
+
+		TestExecutionSummary summary = listener.getSummary();
+		assertThat(summary.getFailures()).isEmpty();
+		assertThat(summary.getTestsSucceededCount()).isEqualTo(1);
+
+		Connection connection = ConnectionParameterFixture.injectedConnection;
+		assertThat(connection).isNotNull();
+		assertThat(connection.isClosed()).isTrue();
+	}
+
 	private void verifyState(EmbeddedDatabase db, FakeExtensionContext extensionContext, int expectedRows) throws Exception {
 		FakeStore store = extensionContext.getSingleStore();
 		DbUnitRunner dbUnitExtensionContext = store.get(extensionContext.getRequiredTestClass(), DbUnitRunner.class);
@@ -207,6 +248,26 @@ class DbUnitExtensionTest {
 		}
 
 		void test_method_with_jdbc_connection_parameter(JDBCConnection connection) {
+		}
+	}
+
+	/// Test class run by the JUnit launcher in [#it_should_close_injected_connection_after_test()]:
+	/// it keeps the injected connection, so that the test can check it has been closed.
+	/// It creates its own in-memory database, so it also passes when run on its own.
+	@ExtendWith(DbUnitExtension.class)
+	@DbUnitConnection(url = "jdbc:hsqldb:mem:dbunit_extension_connection_parameter", user = "SA", password = "")
+	@DbUnitInit(sql = {"classpath:/sql/drop.sql", "classpath:/sql/schema.sql"})
+	@DbUnitDataSet(XML_DATASET)
+	@DbUnitSetup(DbUnitOperation.CLEAN_INSERT)
+	@DbUnitTearDown(DbUnitOperation.TRUNCATE_TABLE)
+	static class ConnectionParameterFixture {
+
+		static Connection injectedConnection;
+
+		@Test
+		void test_method(Connection connection) throws Exception {
+			assertThat(connection.isClosed()).isFalse();
+			injectedConnection = connection;
 		}
 	}
 }
