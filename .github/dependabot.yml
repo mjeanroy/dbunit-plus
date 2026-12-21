@@ -50,22 +50,14 @@ updates:
     - dependency-name: org.liquibase:liquibase-core
       update-types: [ "version-update:semver-major" ]
     # junit-jupiter >= 6.0.0 requires Java 17
-    - dependency-name: org.junit.jupiter:junit-jupiter-api
+    - dependency-name: org.junit.jupiter:*
       update-types: [ "version-update:semver-major" ]
-    - dependency-name: org.junit.jupiter:junit-jupiter-engine
+    - dependency-name: org.junit.vintage:*
       update-types: [ "version-update:semver-major" ]
-    - dependency-name: org.junit.vintage:junit-vintage-engine
-      update-types: [ "version-update:semver-major" ]
-    - dependency-name: org.junit.platform:junit-platform-launcher
-      update-types: [ "version-update:semver-major" ]
-    - dependency-name: org.junit.platform:junit-platform-suite-engine
+    - dependency-name: org.junit.platform:*
       update-types: [ "version-update:semver-major" ]
     # spring >= 6.0.0 requires Java 17
-    - dependency-name: org.springframework:spring-context
-      update-types: [ "version-update:semver-major" ]
-    - dependency-name: org.springframework:spring-jdbc
-      update-types: [ "version-update:semver-major" ]
-    - dependency-name: org.springframework:spring-test
+    - dependency-name: org.springframework:*
       update-types: [ "version-update:semver-major" ]
     # mariadb-java-client >= 4.0.0 requires Java 17
     - dependency-name: org.mariadb.jdbc:mariadb-java-client
