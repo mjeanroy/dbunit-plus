@@ -90,6 +90,46 @@ class SqlScriptParserTest {
 	}
 
 	@Test
+	void it_should_keep_line_breaks_inside_string_values() {
+		String query = "INSERT INTO doc (body) VALUES ('line1\nline2\n\nline4');";
+		InputStream stream = createStream(query);
+		List<String> queries = SqlScriptParser.parseScript(stream, configuration);
+		assertThat(queries).containsExactly(query);
+	}
+
+	@Test
+	void it_should_keep_line_breaks_inside_double_quoted_identifiers() {
+		String query = "SELECT \"multi\nline\" FROM doc;";
+		InputStream stream = createStream(query);
+		List<String> queries = SqlScriptParser.parseScript(stream, configuration);
+		assertThat(queries).containsExactly(query);
+	}
+
+	@Test
+	void it_should_keep_line_breaks_inside_string_values_as_new_line_character() {
+		String query = "INSERT INTO doc (body) VALUES ('line1\r\nline2');";
+		InputStream stream = createStream(query);
+		List<String> queries = SqlScriptParser.parseScript(stream, configuration);
+		assertThat(queries).containsExactly("INSERT INTO doc (body) VALUES ('line1\nline2');");
+	}
+
+	@Test
+	void it_should_keep_escaped_line_break_inside_string_values() {
+		String query = "INSERT INTO doc (body) VALUES ('line1\\\nline2');";
+		InputStream stream = createStream(query);
+		List<String> queries = SqlScriptParser.parseScript(stream, configuration);
+		assertThat(queries).containsExactly(query);
+	}
+
+	@Test
+	void it_should_replace_line_breaks_with_spaces_outside_string_values() {
+		String query = "INSERT INTO doc (body)\nVALUES ('value');";
+		InputStream stream = createStream(query);
+		List<String> queries = SqlScriptParser.parseScript(stream, configuration);
+		assertThat(queries).containsExactly("INSERT INTO doc (body) VALUES ('value');");
+	}
+
+	@Test
 	void it_should_parse_query_and_comment_line() {
 		String q1 = "DROP TABLE users;";
 		String q2 = "DROP TABLE movies;";

@@ -26,8 +26,10 @@ package com.github.mjeanroy.dbunit.core.sql;
 
 import com.github.mjeanroy.dbunit.commons.io.ReaderVisitor;
 
-/// Visit lines from SQL scripts: each character is handled by the current parsing state, and line
-/// breaks are replaced with a single space.
+/// Visit lines from SQL scripts: each character is handled by the current parsing state.
+///
+/// Line breaks are replaced with a single space, except inside a string value, where they are kept
+/// (as `\n`) so that multi-line values are not changed.
 class SqlLineVisitor implements ReaderVisitor {
 
 	/// Parser Context.
@@ -54,7 +56,25 @@ class SqlLineVisitor implements ReaderVisitor {
 			i = ctx.getState().handleToken(line, i, ctx, configuration);
 		}
 
-		// Append a space.
-		ctx.append(' ');
+		appendLineBreak();
+	}
+
+	/// Append the line break that ends the current line, depending on the current parsing state.
+	private void appendLineBreak() {
+		final SqlQueryState state = ctx.getState();
+
+		if (state == SqlQueryState.VARCHAR) {
+			// Inside a string value: keep the line break as it is part of the value.
+			ctx.append('\n');
+		}
+		else if (state == SqlQueryState.ESCAPE) {
+			// The line ends with an escape character: the line break is the escaped character.
+			ctx.append('\n');
+			ctx.stopEscaping();
+		}
+		else {
+			// Outside a string value: a single space is enough to separate tokens.
+			ctx.append(' ');
+		}
 	}
 }
