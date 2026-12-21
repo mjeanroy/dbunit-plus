@@ -26,6 +26,7 @@ package com.github.mjeanroy.dbunit.commons.reflection;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.reflect.Method;
@@ -151,11 +152,64 @@ class AnnotationsTest {
 		assertThat(annotations.get(3).value()).isEqualTo("TestClassAnnotation");
 	}
 
+	@Test
+	void it_should_not_return_inherited_annotation_twice() {
+		// An inherited annotation is the same instance on the subclass and on the parent class.
+		assertThat(InheritedChild.class.getAnnotation(InheritedTestAnnotation.class)).isSameAs(
+			InheritedBase.class.getAnnotation(InheritedTestAnnotation.class)
+		);
+
+		assertThat(Annotations.findAnnotations(InheritedChild.class, InheritedTestAnnotation.class))
+			.extracting(InheritedTestAnnotation::value)
+			.containsExactly("InheritedBase", "InheritedRoot");
+
+		assertThat(Annotations.findAnnotations(InheritedGrandChild.class, InheritedTestAnnotation.class))
+			.extracting(InheritedTestAnnotation::value)
+			.containsExactly("InheritedBase", "InheritedRoot");
+	}
+
+	@Test
+	void it_should_find_parent_class_annotation_before_interface_annotation() {
+		Class<InheritedChildWithInterface> klass = InheritedChildWithInterface.class;
+
+		assertThat(Annotations.findAnnotation(klass, InheritedTestAnnotation.class).value()).isEqualTo("InheritedBase");
+		assertThat(Annotations.findAnnotations(klass, InheritedTestAnnotation.class))
+			.extracting(InheritedTestAnnotation::value)
+			.containsExactly("InheritedBase", "InheritedInterface", "InheritedRoot");
+	}
+
 	// == Fixtures
 
 	@Retention(RetentionPolicy.RUNTIME)
 	@interface TestAnnotation {
 		String value();
+	}
+
+	@Retention(RetentionPolicy.RUNTIME)
+	@Inherited
+	@interface InheritedTestAnnotation {
+		String value();
+	}
+
+	@InheritedTestAnnotation("InheritedRoot")
+	private static class InheritedRoot {
+	}
+
+	@InheritedTestAnnotation("InheritedBase")
+	private static class InheritedBase extends InheritedRoot {
+	}
+
+	private static class InheritedChild extends InheritedBase {
+	}
+
+	private static class InheritedGrandChild extends InheritedChild {
+	}
+
+	@InheritedTestAnnotation("InheritedInterface")
+	private interface InheritedInterface {
+	}
+
+	private static class InheritedChildWithInterface extends InheritedBase implements InheritedInterface {
 	}
 
 	@Retention(RetentionPolicy.RUNTIME)

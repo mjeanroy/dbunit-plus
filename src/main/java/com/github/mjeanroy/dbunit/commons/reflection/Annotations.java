@@ -29,10 +29,13 @@ import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
+import static java.util.Collections.newSetFromMap;
 
 /// Static annotation utilities, should only be used internally.
 ///
@@ -126,30 +129,42 @@ public final class Annotations {
 
 	/// Find all occurrences of expected annotation on given element.
 	///
+	/// Each annotation is returned only once: an [java.lang.annotation.Inherited] annotation is returned by
+	/// [AnnotatedElement#getAnnotation(Class)] on a subclass, and found again when the parent class is scanned,
+	/// so the second occurrence is ignored.
+	///
 	/// @param element Annotated element (class or method), may be `null`.
 	/// @param annotationClass Annotation class to look for.
 	/// @param <T> Type of annotation.
 	/// @return All annotations found, an empty list if the annotation is not found.
 	private static <T extends Annotation> List<T> findAnnotationOn(AnnotatedElement element, Class<T> annotationClass) {
-		final List<T> results = new ArrayList<>();
-
 		if (element == null) {
 			return emptyList();
 		}
 
-		// Is it directly present?
-		if (element.isAnnotationPresent(annotationClass)) {
-			results.add(element.getAnnotation(annotationClass));
-		}
+		final List<T> results = new ArrayList<>();
+		final Set<T> found = newSetFromMap(new IdentityHashMap<>());
+		collectAnnotations(element, annotationClass, results, found);
+		return results;
+	}
+
+	/// Collect all occurrences of expected annotation on given element, its interfaces, its
+	/// parent classes and its outer classes, in this order.
+	///
+	/// @param element Annotated element (class or method), must not be `null`.
+	/// @param annotationClass Annotation class to look for.
+	/// @param results The annotations found so far, in order.
+	/// @param found The annotations found so far (compared by identity), used to skip duplicates.
+	/// @param <T> Type of annotation.
+	private static <T extends Annotation> void collectAnnotations(AnnotatedElement element, Class<T> annotationClass, List<T> results, Set<T> found) {
+		// Is it directly present (or inherited)?
+		addIfAbsent(element.getAnnotation(annotationClass), results, found);
 
 		// Search for meta-annotation
 		for (Annotation candidate : element.getAnnotations()) {
 			Class<? extends Annotation> candidateAnnotationType = candidate.annotationType();
 			if (shouldScan(candidateAnnotationType)) {
-				T result = findAnnotation(candidateAnnotationType, annotationClass);
-				if (result != null) {
-					results.add(result);
-				}
+				addIfAbsent(findAnnotation(candidateAnnotationType, annotationClass), results, found);
 			}
 		}
 
@@ -159,33 +174,35 @@ public final class Annotations {
 			// Look on interfaces.
 			for (Class<?> intf : klass.getInterfaces()) {
 				if (shouldScan(intf)) {
-					final List<T> subResults = findAnnotationOn(intf, annotationClass);
-					if (!subResults.isEmpty()) {
-						results.addAll(subResults);
-					}
+					collectAnnotations(intf, annotationClass, results, found);
 				}
 			}
 
 			// Go up in the class hierarchy.
 			Class<?> superClass = klass.getSuperclass();
 			if (shouldScan(superClass)) {
-				final List<T> subResults = findAnnotations(superClass, annotationClass);
-				if (!subResults.isEmpty()) {
-					results.addAll(subResults);
-				}
+				collectAnnotations(superClass, annotationClass, results, found);
 			}
 
 			// Search in outer class.
 			Class<?> declaringClass = klass.getDeclaringClass();
 			if (shouldScan(declaringClass)) {
-				final List<T> subResults = findAnnotations(declaringClass, annotationClass);
-				if (!subResults.isEmpty()) {
-					results.addAll(subResults);
-				}
+				collectAnnotations(declaringClass, annotationClass, results, found);
 			}
 		}
+	}
 
-		return results;
+	/// Add given annotation to the results, unless it is `null` or has already been found
+	/// (i.e. the same annotation instance found twice).
+	///
+	/// @param annotation The annotation, may be `null`.
+	/// @param results The annotations found so far, in order.
+	/// @param found The annotations found so far (compared by identity).
+	/// @param <T> Type of annotation.
+	private static <T extends Annotation> void addIfAbsent(T annotation, List<T> results, Set<T> found) {
+		if (annotation != null && found.add(annotation)) {
+			results.add(annotation);
+		}
 	}
 
 	/// Check if it is worth scanning this element (i.e. there is a chance to find useful
