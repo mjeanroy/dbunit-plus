@@ -43,6 +43,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 import static com.github.mjeanroy.dbunit.commons.io.Files.DEFAULT_CHARSET;
+import static com.github.mjeanroy.dbunit.commons.io.Files.encodePath;
 import static com.github.mjeanroy.dbunit.commons.io.Files.ensureRootSeparator;
 import static com.github.mjeanroy.dbunit.commons.io.Files.ensureTrailingSeparator;
 import static com.github.mjeanroy.dbunit.commons.io.Files.extractPaths;
@@ -104,6 +105,9 @@ class JarResourceScanner extends AbstractResourceScanner {
 		// Extract directory path.
 		String dirPath = ensureTrailingSeparator(parts[1]);
 
+		// The JAR location, as given in the resource path (for example: `file:/tmp/foo.jar`).
+		String jarLocation = parts[0];
+
 		log.debug("  -> Jar path: {}", jarPath);
 		log.debug("  -> Directory path: {}", dirPath);
 
@@ -129,7 +133,7 @@ class JarResourceScanner extends AbstractResourceScanner {
 					String key = ensureTrailingSeparator(fullEntry);
 
 					if (!foundEntries.contains(key)) {
-						URL url = getClass().getResource(fullEntry);
+						URL url = toJarEntryUrl(jarLocation, fullEntry);
 						resources.add(new ClasspathResource(url));
 						foundEntries.add(key);
 						log.debug("  -> Adding entry: {}", fullEntry);
@@ -139,6 +143,21 @@ class JarResourceScanner extends AbstractResourceScanner {
 		}
 
 		return resources;
+	}
+
+	/// Create the URL of an entry in the scanned JAR.
+	///
+	/// The URL is built from the JAR location instead of being looked up on the classpath: the classpath may
+	/// contain another resource with the same name (in another JAR or directory), or may not contain the scanned
+	/// JAR at all (if it is not visible to the class loader of this library).
+	///
+	/// @param jarLocation The JAR location, for example `file:/tmp/foo.jar`.
+	/// @param entry The JAR entry name, for example `/dataset/foo.xml`.
+	/// @return The entry URL, for example `jar:file:/tmp/foo.jar!/dataset/foo.xml`.
+	/// @throws Exception If the URL cannot be created.
+	private static URL toJarEntryUrl(String jarLocation, String entry) throws Exception {
+		// Encode the entry name (spaces, percent signs, etc.), as it will be decoded when the URL is opened.
+		return new URL("jar:" + jarLocation + PROTOCOL_SEPARATOR + encodePath(entry));
 	}
 
 	/// The goal of this task is to scan all JAR entries and return

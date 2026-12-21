@@ -28,14 +28,26 @@ import com.github.mjeanroy.dbunit.exception.ResourceNotValidException;
 import com.github.mjeanroy.dbunit.tests.builders.ResourceMockBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 
 import static com.github.mjeanroy.dbunit.tests.assertj.InstanceOfCondition.isInstanceOf;
 import static com.github.mjeanroy.dbunit.tests.utils.TestDatasets.JAR_DATASET;
 import static com.github.mjeanroy.dbunit.tests.utils.TestDatasets.JAR_USERS_XML;
 import static com.github.mjeanroy.dbunit.tests.utils.TestDatasets.JAR_XML_DATASET;
 import static com.github.mjeanroy.dbunit.tests.utils.TestDatasets.XML_DATASET;
+import static java.util.Collections.singletonMap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -109,6 +121,83 @@ class JarResourceScannerTest extends AbstractResourceScannerTest {
 		assertThatThrownBy(() -> scanner.scan(resource))
 			.isExactlyInstanceOf(ResourceNotValidException.class)
 			.hasMessage(String.format("Resource <%s> does not seems to resides in an external JAR file", path));
+	}
+
+	@Test
+	void it_should_read_entries_from_scanned_jar_even_if_classpath_has_the_same_entry(@TempDir Path tmp) throws Exception {
+		// The classpath also contains this entry, in another JAR.
+		assertThat(getClass().getResource(JAR_USERS_XML)).isNotNull();
+
+		Path jar = createJar(tmp.resolve("other.jar"), singletonMap(JAR_USERS_XML, "<dataset />"));
+		Resource resource = jarDirectory(jar, JAR_XML_DATASET);
+
+		Collection<Resource> resources = scanner.scan(resource);
+
+		assertThat(resources).hasSize(1);
+		assertThat(read(resources.iterator().next())).isEqualTo("<dataset />");
+	}
+
+	@Test
+	void it_should_scan_jar_that_is_not_on_the_classpath(@TempDir Path tmp) throws Exception {
+		Map<String, String> entries = new LinkedHashMap<>();
+		entries.put("/fixtures/users.xml", "users");
+		entries.put("/fixtures/sub/movies.xml", "movies");
+
+		// The JAR has no entry for directories: sub-directories are only known from file names.
+		Path jar = createJar(tmp.resolve("fixtures.jar"), entries);
+		Resource resource = jarDirectory(jar, "/fixtures");
+
+		Collection<Resource> resources = scanner.scan(resource);
+
+		assertThat(resources)
+			.extracting(Resource::getFilename)
+			.containsExactlyInAnyOrder("users.xml", "sub");
+
+		Resource users = resources.stream().filter(r -> r.getFilename().equals("users.xml")).findFirst().orElseThrow(AssertionError::new);
+		assertThat(read(users)).isEqualTo("users");
+	}
+
+	@Test
+	void it_should_scan_jar_entries_with_special_characters(@TempDir Path tmp) throws Exception {
+		Path jar = createJar(tmp.resolve("fixtures.jar"), singletonMap("/fixtures/my données 100%.xml", "users"));
+		Resource resource = jarDirectory(jar, "/fixtures");
+
+		Collection<Resource> resources = scanner.scan(resource);
+
+		assertThat(resources).hasSize(1);
+		assertThat(read(resources.iterator().next())).isEqualTo("users");
+	}
+
+	/// Create a JAR file with given entries (entry name to content), without directory entries.
+	private static Path createJar(Path jar, Map<String, String> entries) throws Exception {
+		try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {
+			for (Map.Entry<String, String> entry : entries.entrySet()) {
+				out.putNextEntry(new JarEntry(entry.getKey().substring(1)));
+				out.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
+				out.closeEntry();
+			}
+		}
+
+		return jar;
+	}
+
+	/// Create a resource for a directory inside given JAR, with the same path as a resource found on the classpath.
+	private static Resource jarDirectory(Path jar, String directory) throws Exception {
+		URL url = new URL("jar:" + jar.toUri().toURL() + "!" + directory);
+		return new ResourceMockBuilder().setPath(url.getPath()).setDirectory().setExists(true).build();
+	}
+
+	private static String read(Resource resource) throws Exception {
+		try (InputStream stream = resource.openStream()) {
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			byte[] buffer = new byte[1024];
+			int n;
+			while ((n = stream.read(buffer)) != -1) {
+				out.write(buffer, 0, n);
+			}
+
+			return new String(out.toByteArray(), StandardCharsets.UTF_8);
+		}
 	}
 
 	@Override

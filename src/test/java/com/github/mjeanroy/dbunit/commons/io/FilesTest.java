@@ -35,6 +35,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FilesTest {
 
 	@Test
+	void it_should_encode_path() {
+		assertThat(Files.encodePath("/dataset/foo-bar_1.0~.json")).isEqualTo("/dataset/foo-bar_1.0~.json");
+		assertThat(Files.encodePath("/data set/100%.json")).isEqualTo("/data%20set/100%25.json");
+		assertThat(Files.encodePath("c:foo+bar!.json")).isEqualTo("c%3Afoo%2Bbar%21.json");
+		assertThat(Files.encodePath("/données.json")).isEqualTo("/donn%C3%A9es.json");
+		assertThat(Files.encodePath("")).isEmpty();
+		assertThat(Files.encodePath(null)).isNull();
+	}
+
+	@Test
 	void it_should_extract_filename_from_path() {
 		String path = "/dataset/foo.json";
 		String fileName = Files.extractFilename(path);

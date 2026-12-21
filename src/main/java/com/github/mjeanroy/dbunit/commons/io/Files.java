@@ -25,6 +25,7 @@
 package com.github.mjeanroy.dbunit.commons.io;
 
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,8 +47,58 @@ public final class Files {
 	/// Folder separator.
 	private static final char FOLDER_SEPARATOR = '/';
 
+	/// Hexadecimal digits, used to percent-encode characters.
+	private static final char[] HEX_DIGITS = "0123456789ABCDEF".toCharArray();
+
 	/// Ensure non instantiation.
 	private Files() {
+	}
+
+	/// Percent-encode a path, so that it can be used in a URL (for example: `jar:file:/tmp/foo.jar!/<path>`).
+	///
+	/// Letters, digits, `-`, `.`, `_`, `~` and the folder separator (`/`) are kept as they are; every other
+	/// character is encoded as `%XX` for each byte of its UTF-8 representation.
+	///
+	/// For example:
+	/// - `encodePath("/dataset/foo.json")` returns `"/dataset/foo.json"`
+	/// - `encodePath("/data set/100%.json")` returns `"/data%20set/100%25.json"`
+	/// - `encodePath("/données.json")` returns `"/donn%C3%A9es.json"`
+	///
+	/// Note that [java.net.URLEncoder] cannot be used for this: it encodes HTML form data, not URL paths (the
+	/// folder separator is encoded, and spaces are encoded as `+`).
+	///
+	/// @param path The path.
+	/// @return The encoded path, `null` if `path` is `null`.
+	public static String encodePath(String path) {
+		if (path == null) {
+			return null;
+		}
+
+		byte[] bytes = path.getBytes(StandardCharsets.UTF_8);
+		StringBuilder sb = new StringBuilder(bytes.length);
+
+		for (byte b : bytes) {
+			int c = b & 0xFF;
+			if (isUnreservedCharacter(c) || c == FOLDER_SEPARATOR) {
+				sb.append((char) c);
+			}
+			else {
+				sb.append('%').append(HEX_DIGITS[c >> 4]).append(HEX_DIGITS[c & 0x0F]);
+			}
+		}
+
+		return sb.toString();
+	}
+
+	/// Check if given character can be used in a URL path without being encoded (RFC 3986 unreserved characters).
+	///
+	/// @param c The character.
+	/// @return `true` if the character does not need to be encoded, `false` otherwise.
+	private static boolean isUnreservedCharacter(int c) {
+		return (c >= 'a' && c <= 'z') ||
+			(c >= 'A' && c <= 'Z') ||
+			(c >= '0' && c <= '9') ||
+			c == '-' || c == '.' || c == '_' || c == '~';
 	}
 
 	/// Get the filename of a full path, i.e. the last part of the path.

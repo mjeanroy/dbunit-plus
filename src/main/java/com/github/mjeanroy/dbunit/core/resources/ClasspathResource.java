@@ -84,6 +84,11 @@ class ClasspathResource extends AbstractResource {
 	@Override
 	public InputStream openStream() throws IOException {
 		URLConnection connection = url.openConnection();
+
+		// By default, the JAR file is cached (and kept open) until the JVM exits, even once the stream is closed: on
+		// Windows, an open file cannot be deleted. Without the cache, the JAR file is closed with the stream.
+		connection.setUseCaches(false);
+
 		return connection.getInputStream();
 	}
 

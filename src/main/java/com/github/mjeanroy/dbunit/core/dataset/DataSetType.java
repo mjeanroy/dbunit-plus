@@ -33,6 +33,7 @@ import org.dbunit.dataset.csv.CsvDataSet;
 import org.dbunit.dataset.xml.FlatXmlDataSetBuilder;
 
 import java.io.File;
+import java.io.InputStream;
 
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 
@@ -77,9 +78,10 @@ enum DataSetType {
 
 		@Override
 		IDataSet doCreate(Resource resource) throws Exception {
-			return new FlatXmlDataSetBuilder()
-				.setColumnSensing(true)
-				.build(resource.openStream());
+			// The flat XML dataset is fully loaded in memory when it is built, so the stream can be closed right after.
+			try (InputStream stream = resource.openStream()) {
+				return new FlatXmlDataSetBuilder().setColumnSensing(true).build(stream);
+			}
 		}
 	},
 
