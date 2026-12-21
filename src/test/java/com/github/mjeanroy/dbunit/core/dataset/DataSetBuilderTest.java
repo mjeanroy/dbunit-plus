@@ -27,6 +27,7 @@ package com.github.mjeanroy.dbunit.core.dataset;
 import org.dbunit.dataset.IDataSet;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -55,6 +56,21 @@ class DataSetBuilderTest {
 		assertThat(row).isNotNull();
 		assertThat(row.getInteger("id")).isEqualTo(userRow.id);
 		assertThat(row.getString("name")).isEqualTo(userRow.name);
+	}
+
+	@Test
+	void it_should_create_row_from_inner_class_object_without_synthetic_fields() {
+		UserRowFactory factory = new UserRowFactory("John Doe");
+		UserRowFactory.InnerUserRow userRow = factory.create(1);
+
+		// The inner class uses its enclosing instance: the compiler adds a synthetic `this$0` field.
+		assertThat(UserRowFactory.InnerUserRow.class.getDeclaredFields()).anyMatch(Field::isSynthetic);
+
+		DataSetBuilderRow row = rowFromObject(userRow);
+		assertThat(row.getColumnNames()).containsExactlyInAnyOrder("id", "name", "type");
+		assertThat(row.getLong("id")).isEqualTo(1L);
+		assertThat(row.getString("name")).isEqualTo("John Doe");
+		assertThat(row.getString("type")).isEqualTo("user");
 	}
 
 	@Test
@@ -558,6 +574,31 @@ class DataSetBuilderTest {
 		values.put("id", id);
 		values.put("name", name);
 		return values;
+	}
+
+	private static final class UserRowFactory {
+		private final String defaultName;
+
+		private UserRowFactory(String defaultName) {
+			this.defaultName = defaultName;
+		}
+
+		private InnerUserRow create(long id) {
+			return new InnerUserRow(id);
+		}
+
+		private final class InnerUserRow {
+			// Static fields are kept as columns.
+			private static final String type = "user";
+
+			private final long id;
+			private final String name;
+
+			private InnerUserRow(long id) {
+				this.id = id;
+				this.name = defaultName;
+			}
+		}
 	}
 
 	private static final class UserRow {

@@ -47,6 +47,10 @@ public final class Reflections {
 	/// Extracts all declared fields (including static fields) of the given object instance,
 	/// including fields inherited from superclasses (up to but excluding [Object]).
 	///
+	/// Synthetic fields are ignored: they are not written in the source code, but added by the
+	/// compiler (such as `this$0`, the reference to the enclosing instance of an inner class) or by
+	/// tools instrumenting classes at runtime (such as `$jacocoData`, added by the JaCoCo coverage agent).
+	///
 	/// The returned map preserves the encounter order of the fields as they
 	/// are discovered in the class hierarchy (starting from the concrete class
 	/// and moving up to its superclasses). Field names are used as keys and
@@ -74,6 +78,10 @@ public final class Reflections {
 
 		while (klazz != Object.class) {
 			for (Field field : klazz.getDeclaredFields()) {
+				if (field.isSynthetic()) {
+					continue;
+				}
+
 				String name = field.getName();
 				if (members.containsKey(name)) {
 					continue;
