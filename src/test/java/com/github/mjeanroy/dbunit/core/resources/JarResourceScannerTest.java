@@ -168,6 +168,18 @@ class JarResourceScannerTest extends AbstractResourceScannerTest {
 		assertThat(read(resources.iterator().next())).isEqualTo("users");
 	}
 
+	@Test
+	void it_should_scan_jar_with_special_characters_in_its_path(@TempDir Path tmp) throws Exception {
+		Path directory = Files.createDirectories(tmp.resolve("c++ données"));
+		Path jar = createJar(directory.resolve("fixtures.jar"), singletonMap("/fixtures/users.xml", "users"));
+		Resource resource = jarDirectory(jar, "/fixtures");
+
+		Collection<Resource> resources = scanner.scan(resource);
+
+		assertThat(resources).hasSize(1);
+		assertThat(read(resources.iterator().next())).isEqualTo("users");
+	}
+
 	/// Create a JAR file with given entries (entry name to content), without directory entries.
 	private static Path createJar(Path jar, Map<String, String> entries) throws Exception {
 		try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {

@@ -31,7 +31,8 @@ import com.github.mjeanroy.dbunit.loggers.Logger;
 import com.github.mjeanroy.dbunit.loggers.Loggers;
 
 import java.net.URL;
-import java.net.URLDecoder;
+import java.nio.file.Paths;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Enumeration;
@@ -42,7 +43,6 @@ import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import static com.github.mjeanroy.dbunit.commons.io.Files.DEFAULT_CHARSET;
 import static com.github.mjeanroy.dbunit.commons.io.Files.encodePath;
 import static com.github.mjeanroy.dbunit.commons.io.Files.ensureRootSeparator;
 import static com.github.mjeanroy.dbunit.commons.io.Files.ensureTrailingSeparator;
@@ -112,8 +112,8 @@ class JarResourceScanner extends AbstractResourceScanner {
 		log.debug("  -> Directory path: {}", dirPath);
 
 		log.debug("Loading JAR entries from: {}", jarPath);
-		String jarUrl = URLDecoder.decode(jarPath, DEFAULT_CHARSET);
-		Set<String> entries = cache.load(jarUrl);
+		String jarFile = toFilePath(jarLocation);
+		Set<String> entries = cache.load(jarFile);
 		int maxSize = entries.size();
 
 		log.debug("Filtering JAR entries");
@@ -143,6 +143,18 @@ class JarResourceScanner extends AbstractResourceScanner {
 		}
 
 		return resources;
+	}
+
+	/// Convert the JAR location (a percent-encoded `file:` URI) to a file system path.
+	///
+	/// Note that [java.net.URLDecoder] cannot be used for this: it decodes HTML form data, not URIs (a `+` is
+	/// decoded as a space), and uses the given charset instead of UTF-8.
+	///
+	/// @param jarLocation The JAR location, for example `file:/tmp/my%20jars/foo.jar`.
+	/// @return The file path, for example `/tmp/my jars/foo.jar`.
+	/// @throws Exception If the JAR location is not a valid `file:` URI.
+	private static String toFilePath(String jarLocation) throws Exception {
+		return Paths.get(new URI(jarLocation)).toString();
 	}
 
 	/// Create the URL of an entry in the scanned JAR.
