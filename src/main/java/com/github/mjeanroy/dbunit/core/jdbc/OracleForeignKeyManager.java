@@ -34,6 +34,7 @@ import java.util.Objects;
 
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notEmpty;
 import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
+import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.quoteIdentifier;
 import static java.util.Collections.singletonList;
 
 /// Implementation of [JdbcForeignKeyManager] for Oracle DBMS.
@@ -79,8 +80,8 @@ public final class OracleForeignKeyManager extends AbstractJdbcDropCreateForeign
 		return singletonList(
 			String.format(
 				"ALTER TABLE %s DISABLE CONSTRAINT %s",
-				fk.tableName,
-				fk.constraintName
+				quote(fk.tableName),
+				quote(fk.constraintName)
 			)
 		);
 	}
@@ -90,10 +91,18 @@ public final class OracleForeignKeyManager extends AbstractJdbcDropCreateForeign
 		return singletonList(
 			String.format(
 				"ALTER TABLE %s ENABLE CONSTRAINT %s",
-				fk.tableName,
-				fk.constraintName
+				quote(fk.tableName),
+				quote(fk.constraintName)
 			)
 		);
+	}
+
+	/// Quote given identifier with double quotes (standard SQL).
+	///
+	/// @param identifier The identifier.
+	/// @return The quoted identifier.
+	private static String quote(String identifier) {
+		return quoteIdentifier(identifier, '"');
 	}
 
 	/// Introspected foreign key.

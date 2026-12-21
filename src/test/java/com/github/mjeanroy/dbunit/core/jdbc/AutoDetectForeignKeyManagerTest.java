@@ -68,11 +68,19 @@ class AutoDetectForeignKeyManagerTest {
 	@Nested
 	@TestContainersTest(image = MYSQL_57, resolveConnection = true)
 	class MySQL57Test extends AbstractAutoAutoDetectForeignKeyManagerTest {
+		@Override
+		String quote(String identifier) {
+			return "`" + identifier + "`";
+		}
 	}
 
 	@Nested
 	@TestContainersTest(image = MARIADB_10, resolveConnection = true)
 	class MariaDB10Test extends AbstractAutoAutoDetectForeignKeyManagerTest {
+		@Override
+		String quote(String identifier) {
+			return "`" + identifier + "`";
+		}
 	}
 
 	@Nested

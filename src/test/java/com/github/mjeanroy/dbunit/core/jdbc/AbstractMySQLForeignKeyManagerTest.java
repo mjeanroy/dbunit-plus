@@ -58,6 +58,11 @@ abstract class AbstractMySQLForeignKeyManagerTest extends AbstractForeignKeyMana
 		);
 	}
 
+	@Override
+	String quote(String identifier) {
+		return "`" + identifier + "`";
+	}
+
 	@AfterEach
 	void dropOtherDatabase() throws SQLException {
 		rootExecute(

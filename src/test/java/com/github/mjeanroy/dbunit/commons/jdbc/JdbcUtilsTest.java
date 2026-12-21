@@ -58,6 +58,14 @@ class JdbcUtilsTest {
 	}
 
 	@Test
+	void it_should_quote_identifier() {
+		assertThat(JdbcUtils.quoteIdentifier("order", '"')).isEqualTo("\"order\"");
+		assertThat(JdbcUtils.quoteIdentifier("Order_Line", '`')).isEqualTo("`Order_Line`");
+		assertThat(JdbcUtils.quoteIdentifier("my\"table", '"')).isEqualTo("\"my\"\"table\"");
+		assertThat(JdbcUtils.quoteIdentifier("my`table", '`')).isEqualTo("`my``table`");
+	}
+
+	@Test
 	void it_should_execute_single_ddl_statement() throws SQLException {
 		JdbcUtils.executeQueries(connection, Collections.singletonList("CREATE TABLE foo (id INT)"));
 		assertThat(count("foo")).isZero();

@@ -73,6 +73,45 @@ abstract class AbstractForeignKeyManagerTest {
 			.hasMessage("Cannot enable foreign key constraints, please check your dataset");
 	}
 
+	@Test
+	void it_should_disable_constraints_on_tables_with_reserved_or_mixed_case_names(Connection connection) throws Exception {
+		String order = quote("order");
+		String orderLine = quote("Order_Line");
+		String id = quote("id");
+		String group = quote("group");
+
+		executeUpdate(connection, "CREATE TABLE " + order + " (" + id + " INT PRIMARY KEY)");
+		executeUpdate(connection,
+			"CREATE TABLE " + orderLine + " (" + id + " INT PRIMARY KEY, " + group + " INT, " +
+			"CONSTRAINT " + quote("Fk_Order_Line") + " FOREIGN KEY (" + group + ") REFERENCES " + order + " (" + id + "))"
+		);
+
+		try {
+			manager.disable(connection);
+
+			// The child row is inserted before its parent: it fails unless foreign keys are disabled.
+			executeUpdate(connection, "INSERT INTO " + orderLine + " (" + id + ", " + group + ") VALUES (1, 1)");
+			executeUpdate(connection, "INSERT INTO " + order + " (" + id + ") VALUES (1)");
+
+			manager.enable(connection);
+
+			// Foreign keys must be enabled again.
+			assertThatThrownBy(() -> executeUpdate(connection, "INSERT INTO " + orderLine + " (" + id + ", " + group + ") VALUES (2, 2)")).isInstanceOf(AssertionError.class);
+		}
+		finally {
+			executeUpdate(connection, "DROP TABLE " + orderLine);
+			executeUpdate(connection, "DROP TABLE " + order);
+		}
+	}
+
+	/// Quote given identifier, as expected by the tested database.
+	///
+	/// @param identifier The identifier.
+	/// @return The quoted identifier.
+	String quote(String identifier) {
+		return "\"" + identifier + "\"";
+	}
+
 	abstract JdbcForeignKeyManager foreignKeyManager();
 
 	private static void executeUpdate(Connection connection, String query) {

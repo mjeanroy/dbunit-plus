@@ -47,6 +47,24 @@ public final class JdbcUtils {
 	private JdbcUtils() {
 	}
 
+	/// Quote an SQL identifier (schema, table, column or constraint name), so that it can be used in a query
+	/// even if it is a reserved word (such as `order`), if it contains special characters, or if it is case-sensitive.
+	///
+	/// The quote character is doubled inside the identifier, as required by SQL.
+	///
+	/// For example:
+	/// - `quoteIdentifier("order", '"')` returns `"order"` (standard SQL, H2, HSQLDB, Oracle, PostgreSQL)
+	/// - `quoteIdentifier("order", '`')` returns `` `order` `` (MySQL, MariaDB)
+	/// - `quoteIdentifier("my\"table", '"')` returns `"my""table"`
+	///
+	/// @param identifier The identifier.
+	/// @param quote The quote character.
+	/// @return The quoted identifier.
+	public static String quoteIdentifier(String identifier, char quote) {
+		String q = String.valueOf(quote);
+		return q + identifier.replace(q, q + q) + q;
+	}
+
 	/// Load JDBC driver class (so that it can register itself in the `DriverManager`).
 	///
 	/// @param driverClassName Fully qualified driver class name.

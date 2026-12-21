@@ -34,6 +34,7 @@ import java.util.Objects;
 
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notEmpty;
 import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
+import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.quoteIdentifier;
 import static java.util.Collections.singletonList;
 
 /// Implementation of [JdbcForeignKeyManager] for databases implementing the standard `INFORMATION_SCHEMA` system
@@ -84,10 +85,11 @@ public final class InformationSchemaForeignKeyManager extends AbstractJdbcDropCr
 				" KCU1.CONSTRAINT_NAME AS %s," +
 				" KCU1.TABLE_SCHEMA AS %s," +
 				" KCU1.TABLE_NAME AS %s," +
-				" GROUP_CONCAT(KCU1.COLUMN_NAME ORDER BY KCU1.ORDINAL_POSITION) AS %s," +
+				// Column names are quoted here, as the list cannot be safely split once concatenated.
+				" GROUP_CONCAT('\"' || REPLACE(KCU1.COLUMN_NAME, '\"', '\"\"') || '\"' ORDER BY KCU1.ORDINAL_POSITION SEPARATOR ', ') AS %s," +
 				" KCU2.TABLE_SCHEMA AS %s," +
 				" KCU2.TABLE_NAME AS %s," +
-				" GROUP_CONCAT(KCU2.COLUMN_NAME ORDER BY KCU2.ORDINAL_POSITION) AS %s," +
+				" GROUP_CONCAT('\"' || REPLACE(KCU2.COLUMN_NAME, '\"', '\"\"') || '\"' ORDER BY KCU2.ORDINAL_POSITION SEPARATOR ', ') AS %s," +
 				" RC.UPDATE_RULE AS %s," +
 				" RC.DELETE_RULE AS %s," +
 				" CASE" +
@@ -146,9 +148,9 @@ public final class InformationSchemaForeignKeyManager extends AbstractJdbcDropCr
 		return singletonList(
 			String.format(
 				"ALTER TABLE %s.%s DROP CONSTRAINT %s;",
-				fk.tableSchema,
-				fk.tableName,
-				fk.constraintName
+				quote(fk.tableSchema),
+				quote(fk.tableName),
+				quote(fk.constraintName)
 			)
 		);
 	}
@@ -164,18 +166,26 @@ public final class InformationSchemaForeignKeyManager extends AbstractJdbcDropCr
 					"ON UPDATE %s " +
 					"ON DELETE %s " +
 					"%s;",
-				fk.tableSchema,
-				fk.tableName,
-				fk.constraintName,
+				quote(fk.tableSchema),
+				quote(fk.tableName),
+				quote(fk.constraintName),
 				fk.columnName,
-				fk.referencedTableSchema,
-				fk.referencedTableName,
+				quote(fk.referencedTableSchema),
+				quote(fk.referencedTableName),
 				fk.referencedColumnName,
 				fk.updateRule,
 				fk.deleteRule,
 				fk.deferrable
 			)
 		);
+	}
+
+	/// Quote given identifier with double quotes (standard SQL).
+	///
+	/// @param identifier The identifier.
+	/// @return The quoted identifier.
+	private static String quote(String identifier) {
+		return quoteIdentifier(identifier, '"');
 	}
 
 	/// Introspected foreign key constraint.

@@ -37,6 +37,7 @@ import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notBlank;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notEmpty;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
 import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.executeQuery;
+import static com.github.mjeanroy.dbunit.commons.jdbc.JdbcUtils.quoteIdentifier;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.nCopies;
 import static java.util.Collections.singletonList;
@@ -138,8 +139,9 @@ public class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignKeyMana
 				" KCU.REFERENCED_TABLE_NAME AS %s," +
 				" RC.UPDATE_RULE AS %s," +
 				" RC.DELETE_RULE AS %s," +
-				" GROUP_CONCAT(KCU.COLUMN_NAME ORDER BY KCU.ORDINAL_POSITION) AS %s," +
-				" GROUP_CONCAT(KCU.REFERENCED_COLUMN_NAME ORDER BY KCU.ORDINAL_POSITION) AS %s " +
+				// Column names are quoted here, as the list cannot be safely split once concatenated.
+				" GROUP_CONCAT(CONCAT('`', REPLACE(KCU.COLUMN_NAME, '`', '``'), '`') ORDER BY KCU.ORDINAL_POSITION SEPARATOR ', ') AS %s," +
+				" GROUP_CONCAT(CONCAT('`', REPLACE(KCU.REFERENCED_COLUMN_NAME, '`', '``'), '`') ORDER BY KCU.ORDINAL_POSITION SEPARATOR ', ') AS %s " +
 				"FROM information_schema.KEY_COLUMN_USAGE KCU " +
 				"INNER JOIN information_schema.REFERENTIAL_CONSTRAINTS RC ON RC.CONSTRAINT_NAME = KCU.CONSTRAINT_NAME AND RC.CONSTRAINT_SCHEMA = KCU.CONSTRAINT_SCHEMA " +
 				// In MySQL, a schema is a database: only handle foreign keys of the current database (and of explicitly
@@ -199,9 +201,9 @@ public class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignKeyMana
 		return singletonList(
 			String.format(
 				"ALTER TABLE %s.%s DROP FOREIGN KEY %s;",
-				fk.tableSchema,
-				fk.tableName,
-				fk.constraintName
+				quote(fk.tableSchema),
+				quote(fk.tableName),
+				quote(fk.constraintName)
 			)
 		);
 	}
@@ -211,17 +213,25 @@ public class MySQLForeignKeyManager extends AbstractJdbcDropCreateForeignKeyMana
 		return singletonList(
 			String.format(
 				"ALTER TABLE %s.%s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s.%s (%s) ON UPDATE %s ON DELETE %s;",
-				fk.tableSchema,
-				fk.tableName,
-				fk.constraintName,
+				quote(fk.tableSchema),
+				quote(fk.tableName),
+				quote(fk.constraintName),
 				fk.columnName,
-				fk.referencedTableSchema,
-				fk.referencedTableName,
+				quote(fk.referencedTableSchema),
+				quote(fk.referencedTableName),
 				fk.referencedColumnName,
 				fk.updateRule,
 				fk.deleteRule
 			)
 		);
+	}
+
+	/// Quote given identifier with backticks, as expected by MySQL (and MariaDB).
+	///
+	/// @param identifier The identifier.
+	/// @return The quoted identifier.
+	private static String quote(String identifier) {
+		return quoteIdentifier(identifier, '`');
 	}
 
 	/// Introspected foreign key constraint.
