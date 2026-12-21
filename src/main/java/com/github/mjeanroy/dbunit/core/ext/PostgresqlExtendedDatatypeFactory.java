@@ -25,6 +25,7 @@
 package com.github.mjeanroy.dbunit.core.ext;
 
 import com.github.mjeanroy.dbunit.commons.lang.ToStringBuilder;
+import org.dbunit.dataset.ITable;
 import org.dbunit.dataset.datatype.AbstractDataType;
 import org.dbunit.dataset.datatype.DataType;
 import org.dbunit.dataset.datatype.DataTypeException;
@@ -123,6 +124,11 @@ public class PostgresqlExtendedDatatypeFactory extends PostgresqlDataTypeFactory
 
 		@Override
 		public Object typeCast(Object obj) {
+			// Same as DbUnit data types: `null` (and missing values) are kept as `null`.
+			if (obj == null || obj == ITable.NO_VALUE) {
+				return null;
+			}
+
 			return obj.toString();
 		}
 
