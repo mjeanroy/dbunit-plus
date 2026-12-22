@@ -24,7 +24,6 @@
 
 package com.github.mjeanroy.dbunit.commons.io;
 
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,9 +36,6 @@ import static java.util.Collections.unmodifiableList;
 ///
 /// Note that all paths handled here are expected to use `/` as the folder separator.
 public final class Files {
-
-	/// The name of the default [Charset] of this Java virtual machine.
-	public static final String DEFAULT_CHARSET = Charset.defaultCharset().displayName();
 
 	/// The extension separator.
 	private static final char EXTENSION_SEPARATOR = '.';

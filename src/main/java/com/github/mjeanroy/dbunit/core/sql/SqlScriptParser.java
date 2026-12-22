@@ -43,8 +43,7 @@ import static com.github.mjeanroy.dbunit.commons.lang.Objects.firstNonNull;
 /// Parse SQL scripts, and run them against SQL [java.sql.Connection].
 ///
 /// Scripts are split into queries using the configured delimiter (comments are removed, and the
-/// delimiter is kept at the end of each query). Note that scripts are read using the platform
-/// default charset.
+/// delimiter is kept at the end of each query). Note that scripts are read as UTF-8.
 public final class SqlScriptParser {
 
 	/// Class logger.

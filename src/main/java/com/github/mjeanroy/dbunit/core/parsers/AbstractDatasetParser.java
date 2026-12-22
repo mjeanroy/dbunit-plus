@@ -33,6 +33,7 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Map;
 
@@ -45,7 +46,7 @@ import static java.util.Collections.unmodifiableMap;
 /// of objects (i.e. the rows of the table).
 ///
 /// Note that:
-/// - The resource is read using the platform default charset.
+/// - The resource is read as UTF-8.
 /// - Exceptions thrown from [#doParse(Reader)] method, or during validation, will automatically
 ///   be wrapped into [DataSetParserException].
 abstract class AbstractDatasetParser implements DatasetParser {
@@ -61,7 +62,7 @@ abstract class AbstractDatasetParser implements DatasetParser {
 	public Map<String, Collection<Map<String, Object>>> parse(Resource resource) {
 		try (
 			InputStream stream = resource.openStream();
-			InputStreamReader reader = new InputStreamReader(stream);
+			InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8);
 			BufferedReader buf = new BufferedReader(reader)
 		) {
 			Map<String, Object> parsed = doParse(buf);

@@ -30,6 +30,9 @@ import com.github.mjeanroy.dbunit.yaml.YamlParser;
 import com.github.mjeanroy.dbunit.yaml.YamlsFactory;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -62,6 +65,23 @@ class YamlDatasetParserTest {
 		assertThat(users.get(1)).hasSize(2).containsExactly(
 			entry("id", 2),
 			entry("name", "Jane Doe")
+		);
+	}
+
+	@Test
+	void it_should_parse_yaml_dataset_using_utf8() {
+		String content = "users:\n  - id: 1\n    name: Zoé 日本\n";
+		InputStream stream = new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+		Resource resource = new ResourceMockBuilder().withReader(stream).build();
+		YamlDatasetParser dataSetParser = new YamlDatasetParser(YamlsFactory.createDefaultParser());
+
+		Map<String, Collection<Map<String, Object>>> dataSet = dataSetParser.parse(resource);
+
+		List<Map<String, Object>> users = new ArrayList<>(dataSet.get("users"));
+		assertThat(users).hasSize(1);
+		assertThat(users.get(0)).containsExactly(
+			entry("id", 1),
+			entry("name", "Zoé 日本")
 		);
 	}
 }

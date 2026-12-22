@@ -32,7 +32,7 @@ import org.mockito.InOrder;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -61,6 +61,14 @@ class SqlScriptParserTest {
 		InputStream reader = createStream(query);
 		List<String> queries = SqlScriptParser.parseScript(reader, configuration);
 		assertThat(queries).hasSize(1).contains(query);
+	}
+
+	@Test
+	void it_should_parse_script_using_utf8() {
+		String query = "INSERT INTO users (id, name) VALUES (1, 'Zoé 日本');";
+		InputStream stream = createStream(query);
+		List<String> queries = SqlScriptParser.parseScript(stream, configuration);
+		assertThat(queries).containsExactly(query);
 	}
 
 	@Test
@@ -353,7 +361,7 @@ class SqlScriptParserTest {
 	}
 
 	private static InputStream createStream(String query) {
-		return new ByteArrayInputStream(query.getBytes(Charset.defaultCharset()));
+		return new ByteArrayInputStream(query.getBytes(StandardCharsets.UTF_8));
 	}
 
 	private static String join(List<String> lines) {

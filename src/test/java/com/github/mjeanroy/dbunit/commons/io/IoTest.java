@@ -31,7 +31,7 @@ import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.inOrder;
@@ -47,7 +47,7 @@ class IoTest {
 			"foo" + System.getProperty("line.separator") +
 			"bar" + System.getProperty("line.separator");
 
-		InputStream reader = new ByteArrayInputStream(text.getBytes(Charset.defaultCharset()));
+		InputStream reader = new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
 		ReaderVisitor visitor = mock(ReaderVisitor.class);
 
 		Io.readLines(reader, visitor);
@@ -58,9 +58,21 @@ class IoTest {
 	}
 
 	@Test
+	void it_should_read_lines_using_utf8() throws Exception {
+		InputStream stream = new ByteArrayInputStream("Zoé\n日本".getBytes(StandardCharsets.UTF_8));
+		ReaderVisitor visitor = mock(ReaderVisitor.class);
+
+		Io.readLines(stream, visitor);
+
+		InOrder inOrder = inOrder(visitor);
+		inOrder.verify(visitor).visit("Zoé");
+		inOrder.verify(visitor).visit("日本");
+	}
+
+	@Test
 	void it_should_read_reader_and_rethrown_io_exception() throws Exception {
 		String text = "test foo bar";
-		byte[] bytes = text.getBytes(Charset.defaultCharset());
+		byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
 		InputStream stream = new ByteArrayInputStream(bytes);
 		InputStream buf = new BufferedInputStream(stream);
 		ReaderVisitor visitor = mock(ReaderVisitor.class);

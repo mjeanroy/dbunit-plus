@@ -31,6 +31,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 /// Static IO utilities, should only be used internally.
 public final class Io {
@@ -45,7 +46,7 @@ public final class Io {
 	/// Read `stream` line by line and execute `visitor` for each line.
 	///
 	/// Note that:
-	/// - The stream is read using the platform default charset.
+	/// - The stream is read as UTF-8.
 	/// - The stream is closed once it has been fully read (or if an error occurred).
 	///
 	/// @param stream Input stream.
@@ -53,7 +54,7 @@ public final class Io {
 	/// @throws IOException If an error occurred while reading a line.
 	public static void readLines(InputStream stream, ReaderVisitor visitor) throws IOException {
 		try (
-				InputStreamReader reader = new InputStreamReader(stream);
+				InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8);
 				BufferedReader buf = new BufferedReader(reader)
 		) {
 			String line;

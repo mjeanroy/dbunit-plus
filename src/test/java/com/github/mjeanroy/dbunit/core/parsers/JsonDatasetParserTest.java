@@ -30,6 +30,9 @@ import com.github.mjeanroy.dbunit.json.JsonsFactory;
 import com.github.mjeanroy.dbunit.tests.builders.ResourceMockBuilder;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -62,6 +65,23 @@ class JsonDatasetParserTest {
 		assertThat(users.get(1)).hasSize(2).containsExactly(
 			entry("id", 2L),
 			entry("name", "Jane Doe")
+		);
+	}
+
+	@Test
+	void it_should_parse_json_dataset_using_utf8() {
+		String content = "{\"users\": [{\"id\": 1, \"name\": \"Zoé 日本\"}]}";
+		InputStream stream = new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+		Resource resource = new ResourceMockBuilder().withReader(stream).build();
+		JsonDatasetParser dataSetParser = new JsonDatasetParser(JsonsFactory.createDefaultParser());
+
+		Map<String, Collection<Map<String, Object>>> dataSet = dataSetParser.parse(resource);
+
+		List<Map<String, Object>> users = new ArrayList<>(dataSet.get("users"));
+		assertThat(users).hasSize(1);
+		assertThat(users.get(0)).containsExactly(
+			entry("id", 1L),
+			entry("name", "Zoé 日本")
 		);
 	}
 }
