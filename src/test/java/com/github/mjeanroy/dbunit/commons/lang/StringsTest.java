@@ -210,6 +210,17 @@ class StringsTest {
 	}
 
 	@Test
+	void it_should_strip_prefix_ignoring_case() {
+		assertThat(Strings.stripPrefixIgnoreCase(null, "file:")).isNull();
+		assertThat(Strings.stripPrefixIgnoreCase("", "file:")).isEqualTo("");
+		assertThat(Strings.stripPrefixIgnoreCase("file:", "file:")).isEqualTo("");
+		assertThat(Strings.stripPrefixIgnoreCase("file:/tmp", "file:")).isEqualTo("/tmp");
+		assertThat(Strings.stripPrefixIgnoreCase("FILE:/tmp", "file:")).isEqualTo("/tmp");
+		assertThat(Strings.stripPrefixIgnoreCase("/tmp", "file:")).isEqualTo("/tmp");
+		assertThat(Strings.stripPrefixIgnoreCase("/tmp/file:", "file:")).isEqualTo("/tmp/file:");
+	}
+
+	@Test
 	void it_should_translate_string_to_snake_case() {
 		assertThat(Strings.toSnakeCase(null)).isNull();
 		assertThat(Strings.toSnakeCase("")).isEqualTo("");

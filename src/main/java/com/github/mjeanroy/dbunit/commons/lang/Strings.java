@@ -127,6 +127,25 @@ public final class Strings {
 		return input == null ? null : input.toLowerCase();
 	}
 
+	/// Remove given prefix from the input (comparison is case-insensitive).
+	///
+	/// For example:
+	/// - `stripPrefixIgnoreCase("file:/tmp", "file:")` returns `"/tmp"`
+	/// - `stripPrefixIgnoreCase("FILE:/tmp", "file:")` returns `"/tmp"`
+	/// - `stripPrefixIgnoreCase("/tmp", "file:")` returns `"/tmp"`
+	///
+	/// @param input Input.
+	/// @param prefix The prefix to remove.
+	/// @return Input without its prefix (`input` is returned unchanged if it is `null` or does not start with `prefix`).
+	public static String stripPrefixIgnoreCase(String input, String prefix) {
+		if (input == null) {
+			return null;
+		}
+
+		boolean hasPrefix = input.regionMatches(true, 0, prefix, 0, prefix.length());
+		return hasPrefix ? input.substring(prefix.length()) : input;
+	}
+
 	/// Trim given input, handling `null` value.
 	///
 	/// @param input Input.

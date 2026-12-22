@@ -171,6 +171,29 @@ public final class Files {
 		return path.charAt(0) == FOLDER_SEPARATOR ? path : FOLDER_SEPARATOR + path;
 	}
 
+	/// Remove all leading folder separators of a `path` and return the
+	/// updated path.
+	///
+	/// For example:
+	/// - `stripRootSeparator("/tmp")` returns `"tmp"`
+	/// - `stripRootSeparator("//tmp")` returns `"tmp"`
+	/// - `stripRootSeparator("tmp")` returns `"tmp"`
+	///
+	/// @param path The path.
+	/// @return The path, without any leading folder separator (`path` is returned unchanged if it is `null` or empty).
+	public static String stripRootSeparator(String path) {
+		if (isEmpty(path)) {
+			return path;
+		}
+
+		int start = 0;
+		while (start < path.length() && path.charAt(start) == FOLDER_SEPARATOR) {
+			start++;
+		}
+
+		return path.substring(start);
+	}
+
 	/// Check if a `path` is exactly the root path (i.e. `"/"`).
 	///
 	/// @param path The path.

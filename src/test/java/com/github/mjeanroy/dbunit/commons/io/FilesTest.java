@@ -30,6 +30,7 @@ import static com.github.mjeanroy.dbunit.commons.io.Files.ensureRootSeparator;
 import static com.github.mjeanroy.dbunit.commons.io.Files.ensureTrailingSeparator;
 import static com.github.mjeanroy.dbunit.commons.io.Files.extractPaths;
 import static com.github.mjeanroy.dbunit.commons.io.Files.isRootPath;
+import static com.github.mjeanroy.dbunit.commons.io.Files.stripRootSeparator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class FilesTest {
@@ -109,6 +110,16 @@ class FilesTest {
 		assertThat(ensureRootSeparator("")).isEqualTo("");
 		assertThat(ensureRootSeparator("/tmp")).isEqualTo("/tmp");
 		assertThat(ensureRootSeparator("tmp")).isEqualTo("/tmp");
+	}
+
+	@Test
+	void it_should_strip_root_separator() {
+		assertThat(stripRootSeparator(null)).isNull();
+		assertThat(stripRootSeparator("")).isEqualTo("");
+		assertThat(stripRootSeparator("/")).isEqualTo("");
+		assertThat(stripRootSeparator("/tmp/foo/")).isEqualTo("tmp/foo/");
+		assertThat(stripRootSeparator("//tmp")).isEqualTo("tmp");
+		assertThat(stripRootSeparator("tmp")).isEqualTo("tmp");
 	}
 
 	@Test

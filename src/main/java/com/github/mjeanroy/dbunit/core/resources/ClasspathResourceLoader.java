@@ -28,6 +28,8 @@ import com.github.mjeanroy.dbunit.exception.ResourceNotFoundException;
 
 import java.net.URL;
 
+import static com.github.mjeanroy.dbunit.commons.io.Files.stripRootSeparator;
+import static com.github.mjeanroy.dbunit.commons.lang.Strings.stripPrefixIgnoreCase;
 import static com.github.mjeanroy.dbunit.core.resources.Resources.toFile;
 
 /// Load [Resource] from the classpath.
@@ -60,13 +62,8 @@ class ClasspathResourceLoader extends AbstractResourceLoaderStrategy {
 	}
 
 	@Override
-	Resource doLoad(String path) throws Exception {
-		final String prefix = extractPrefix(path);
-		final String resourcePath = prefix != null && !prefix.isEmpty() ?
-			path.substring(prefix.length()) :
-			path;
-
-		final URL url = findResource(resourcePath);
+	Resource doLoad(String path) {
+		final URL url = findResource(stripPrefixIgnoreCase(path, PREFIX));
 		if (url == null) {
 			throw new ResourceNotFoundException(path);
 		}
@@ -83,12 +80,7 @@ class ClasspathResourceLoader extends AbstractResourceLoaderStrategy {
 	/// @return The resource URL, `null` if it does not exist.
 	private static URL findResource(String resourcePath) {
 		// Class loader paths are always absolute, and must not start with "/".
-		int start = 0;
-		while (start < resourcePath.length() && resourcePath.charAt(start) == '/') {
-			start++;
-		}
-
-		final String name = resourcePath.substring(start);
+		final String name = stripRootSeparator(resourcePath);
 
 		final ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
 		if (contextClassLoader != null) {

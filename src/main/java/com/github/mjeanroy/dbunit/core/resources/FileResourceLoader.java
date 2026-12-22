@@ -26,6 +26,8 @@ package com.github.mjeanroy.dbunit.core.resources;
 
 import java.io.File;
 
+import static com.github.mjeanroy.dbunit.commons.lang.Strings.stripPrefixIgnoreCase;
+
 /// Load [Resource] from the file system.
 ///
 /// Note that relative paths are resolved against the current working directory.
@@ -54,13 +56,8 @@ class FileResourceLoader extends AbstractResourceLoaderStrategy {
 	}
 
 	@Override
-	Resource doLoad(String path) throws Exception {
-		final String prefix = extractPrefix(path);
-		final String filePath = prefix != null && !prefix.isEmpty() ?
-			path.substring(prefix.length()) :
-			path;
-
-		final File file = new File(filePath);
+	Resource doLoad(String path) {
+		final File file = new File(stripPrefixIgnoreCase(path, PREFIX));
 		return new FileResource(file);
 	}
 }

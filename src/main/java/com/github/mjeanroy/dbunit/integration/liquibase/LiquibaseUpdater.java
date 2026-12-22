@@ -28,6 +28,7 @@ import com.github.mjeanroy.dbunit.core.jdbc.JdbcConnectionFactory;
 import com.github.mjeanroy.dbunit.core.resources.Resource;
 import com.github.mjeanroy.dbunit.core.resources.ResourceLoader;
 import com.github.mjeanroy.dbunit.exception.DbUnitException;
+import com.github.mjeanroy.dbunit.exception.ResourceNotFoundException;
 import com.github.mjeanroy.dbunit.loggers.Logger;
 import com.github.mjeanroy.dbunit.loggers.Loggers;
 import liquibase.Contexts;
@@ -44,9 +45,11 @@ import java.sql.Connection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static com.github.mjeanroy.dbunit.commons.io.Files.stripRootSeparator;
 import static com.github.mjeanroy.dbunit.commons.lang.Objects.firstNonNull;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notBlank;
 import static com.github.mjeanroy.dbunit.commons.lang.PreConditions.notNull;
+import static com.github.mjeanroy.dbunit.commons.lang.Strings.stripPrefixIgnoreCase;
 import static com.github.mjeanroy.dbunit.commons.reflection.ClassUtils.instantiate;
 import static com.github.mjeanroy.dbunit.commons.reflection.ClassUtils.isPresent;
 
@@ -58,14 +61,16 @@ public class LiquibaseUpdater {
 	/// Class Logger.
 	private static final Logger log = Loggers.getLogger(LiquibaseUpdater.class);
 
+	/// The (case-insensitive) prefix of classpath resources.
+	private static final String CLASSPATH_PREFIX = "classpath:";
+
 	/// Liquibase change log path:
 	/// 1. If `path` is prefixed with `classpath:`, then file will be loaded from classpath.
 	/// 2. If `path` is prefixed with `file:`, then file will be loaded from file system.
-	/// 3. If `path` is prefixed with `http[s]:`, then file will be loaded from URL.
-	/// 4. If `path` is not prefixed with anything, then default is classpath loading.
+	/// 3. If `path` is not prefixed with anything, then default is classpath loading.
 	///
-	/// Note that the change log must be resolvable as a file on the file system (i.e. a classpath resource
-	/// packaged inside a JAR file is not supported).
+	/// Note that a classpath change log may be packaged inside a JAR file, but loading a change log
+	/// from an URL (i.e. `http:` or `https:`) is not supported.
 	private final String changeLog;
 
 	/// Factory used to get instance of [Connection].
@@ -105,17 +110,17 @@ public class LiquibaseUpdater {
 	/// @throws DbUnitException If an error occurred while running update.
 	private void runLiquibaseUpdate(Connection connection) {
 		final DatabaseConnection db = new JdbcConnection(connection);
-		final String changeLogFullPath = getChangeLogFullPath();
+		final String changeLogPath = getChangeLogPath();
 		final ResourceAccessor resourceAccessor = createResourceAccessor();
 
-		log.debug("Run liquibase update from: {}", changeLogFullPath);
+		log.debug("Run liquibase update from: {}", changeLogPath);
 		log.debug("Use resource accessor: {}", resourceAccessor);
 
 		Liquibase liquibase = null;
 
 		try {
 			liquibase = liquibaseUpdate(
-				changeLogFullPath,
+				changeLogPath,
 				resourceAccessor,
 				db
 			);
@@ -140,26 +145,52 @@ public class LiquibaseUpdater {
 
 	/// Create liquibase instance and run update, with `dbunit` and `test` contexts.
 	///
-	/// @param changeLogFullPath The change log absolute path.
+	/// @param changeLogPath The change log path.
 	/// @param resourceAccessor The liquibase resource accessor.
 	/// @param db The liquibase database connection.
 	/// @return The liquibase instance (that should be closed by the caller).
 	/// @throws LiquibaseException If an error occurred while running update.
 	@SuppressWarnings("deprecation")
-	private Liquibase liquibaseUpdate(String changeLogFullPath, ResourceAccessor resourceAccessor, DatabaseConnection db) throws LiquibaseException {
-		Liquibase liquibase = new Liquibase(changeLogFullPath, resourceAccessor, db);
+	private Liquibase liquibaseUpdate(String changeLogPath, ResourceAccessor resourceAccessor, DatabaseConnection db) throws LiquibaseException {
+		Liquibase liquibase = new Liquibase(changeLogPath, resourceAccessor, db);
 		liquibase.update(new Contexts("dbunit", "test"));
 		return liquibase;
 	}
 
-	/// Resolve change log absolute path on the file system.
+	/// Resolve the change log path given to liquibase:
+	/// - The absolute path, if the change log is available on the file system.
+	/// - The classpath name, if the change log is a classpath resource packaged inside a JAR file.
 	///
-	/// @return The change log absolute path.
-	private String getChangeLogFullPath() {
+	/// Note that liquibase identifies change sets using (among others) the path of the change log: the absolute path
+	/// must be kept for files, otherwise change sets already applied on existing databases may be executed again.
+	///
+	/// @return The change log path.
+	private String getChangeLogPath() {
 		ResourceLoader loader = firstNonNull(ResourceLoader.find(changeLog), ResourceLoader.CLASSPATH);
 		Resource resource = loader.load(changeLog);
-		File file = resource.toFile();
-		return file.getAbsolutePath();
+
+		try {
+			return resource.toFile().getAbsolutePath();
+		}
+		catch (ResourceNotFoundException ex) {
+			if (loader != ResourceLoader.CLASSPATH) {
+				throw ex;
+			}
+
+			// The change log is inside a JAR: liquibase will read it using the class loader.
+			return toClasspathName(changeLog);
+		}
+	}
+
+	/// Remove the `classpath:` prefix and leading slashes, since class loader names are always relative
+	/// to the root of the classpath.
+	///
+	/// @param path The classpath resource path.
+	/// @return The class loader resource name.
+	private static String toClasspathName(String path) {
+		return stripRootSeparator(
+			stripPrefixIgnoreCase(path, CLASSPATH_PREFIX)
+		);
 	}
 
 	/// Create the liquibase resource accessor: a composite accessor reading from the file system
