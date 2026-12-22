@@ -62,7 +62,7 @@ class DataSetBuilderRowValueTest {
 		assertThat(rowValue.getFloat()).isEqualTo(value);
 		assertThat(rowValue.getDouble()).isEqualTo(value);
 		assertThat(rowValue.getBigInteger()).isEqualTo(BigInteger.valueOf(value));
-		assertThat(rowValue.getBigDecimal()).isEqualTo(BigDecimal.valueOf((double) value));
+		assertThat(rowValue.getBigDecimal()).isEqualTo(BigDecimal.valueOf(value));
 		assertThat(rowValue.getString()).isEqualTo(String.valueOf(value));
 
 		// This is not possible.
@@ -87,7 +87,7 @@ class DataSetBuilderRowValueTest {
 		assertThat(rowValue.getFloat()).isEqualTo(value);
 		assertThat(rowValue.getDouble()).isEqualTo(value);
 		assertThat(rowValue.getBigInteger()).isEqualTo(BigInteger.valueOf(value));
-		assertThat(rowValue.getBigDecimal()).isEqualTo(BigDecimal.valueOf((double) value));
+		assertThat(rowValue.getBigDecimal()).isEqualTo(BigDecimal.valueOf(value));
 		assertThat(rowValue.getString()).isEqualTo(String.valueOf(value));
 
 		// This is not possible.
@@ -112,7 +112,7 @@ class DataSetBuilderRowValueTest {
 		assertThat(rowValue.getFloat()).isEqualTo(value);
 		assertThat(rowValue.getDouble()).isEqualTo(value);
 		assertThat(rowValue.getBigInteger()).isEqualTo(BigInteger.valueOf(value));
-		assertThat(rowValue.getBigDecimal()).isEqualTo(BigDecimal.valueOf((double) value));
+		assertThat(rowValue.getBigDecimal()).isEqualTo(BigDecimal.valueOf(value));
 		assertThat(rowValue.getString()).isEqualTo(String.valueOf(value));
 
 		// This is not possible.
@@ -187,7 +187,7 @@ class DataSetBuilderRowValueTest {
 		assertThat(rowValue.getLong()).isEqualTo(value.longValue());
 		assertThat(rowValue.getFloat()).isEqualTo(value.floatValue());
 		assertThat(rowValue.getDouble()).isEqualTo(value.doubleValue());
-		assertThat(rowValue.getBigDecimal()).isEqualTo(BigDecimal.valueOf(value.doubleValue()));
+		assertThat(rowValue.getBigDecimal()).isEqualTo(new BigDecimal(value));
 		assertThat(rowValue.getString()).isEqualTo(String.valueOf(value));
 
 		// This is not possible.
@@ -223,6 +223,29 @@ class DataSetBuilderRowValueTest {
 		assertUnsupportedConversion(rowValue, LocalDateTime.class, DataSetBuilderRowValue::getLocalDateTime);
 		assertUnsupportedConversion(rowValue, ZonedDateTime.class, DataSetBuilderRowValue::getZonedDateTime);
 		assertUnsupportedConversion(rowValue, LocalDate.class, DataSetBuilderRowValue::getLocalDate);
+	}
+
+	@Test
+	void it_should_get_big_decimal_value_without_losing_precision() {
+		BigInteger bigInteger = new BigInteger("123456789012345678901234567890");
+
+		assertThat(rowValue("id", Long.MAX_VALUE).getBigDecimal()).isEqualTo(new BigDecimal("9223372036854775807"));
+		assertThat(rowValue("id", bigInteger).getBigDecimal()).isEqualTo(new BigDecimal("123456789012345678901234567890"));
+	}
+
+	@Test
+	void it_should_get_big_integer_value_out_of_long_range() {
+		BigDecimal bigDecimal = new BigDecimal("123456789012345678901234567890.75");
+
+		assertThat(rowValue("id", bigDecimal).getBigInteger()).isEqualTo(new BigInteger("123456789012345678901234567890"));
+		assertThat(rowValue("id", 1e20D).getBigInteger()).isEqualTo(new BigInteger("100000000000000000000"));
+	}
+
+	@Test
+	void it_should_discard_fractional_part_when_getting_big_integer_value() {
+		assertThat(rowValue("id", new BigDecimal("1.5")).getBigInteger()).isEqualTo(BigInteger.ONE);
+		assertThat(rowValue("id", new BigDecimal("-1.5")).getBigInteger()).isEqualTo(BigInteger.ONE.negate());
+		assertThat(rowValue("id", 1.5D).getBigInteger()).isEqualTo(BigInteger.ONE);
 	}
 
 	@Test

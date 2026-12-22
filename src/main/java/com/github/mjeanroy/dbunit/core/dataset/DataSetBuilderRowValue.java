@@ -156,7 +156,7 @@ public final class DataSetBuilderRowValue {
 		return o == null ? null : o.toString();
 	}
 
-	/// Get [BigInteger] value (note that non-[BigInteger] numbers are converted using their `long` value).
+	/// Get [BigInteger] value (note that the fractional part, if any, is discarded).
 	///
 	/// @return Value (may be `null`).
 	/// @throws UnsupportedOperationException If current value cannot be converted to [BigInteger].
@@ -171,25 +171,17 @@ public final class DataSetBuilderRowValue {
 			return (BigInteger) nb;
 		}
 
-		return BigInteger.valueOf(nb.longValue());
+		return toBigDecimal(nb).toBigInteger();
 	}
 
-	/// Get [BigDecimal] value (note that non-[BigDecimal] numbers are converted using their `double` value).
+	/// Get [BigDecimal] value (note that integral numbers are converted exactly, other
+	/// non-[BigDecimal] numbers are converted using their `double` value).
 	///
 	/// @return Value (may be `null`).
 	/// @throws UnsupportedOperationException If current value cannot be converted to [BigDecimal].
 	public BigDecimal getBigDecimal() {
 		Number nb = getValueAs(Number.class);
-
-		if (nb == null) {
-			return null;
-		}
-
-		if (nb instanceof BigDecimal) {
-			return (BigDecimal) nb;
-		}
-
-		return BigDecimal.valueOf(nb.doubleValue());
+		return nb == null ? null : toBigDecimal(nb);
 	}
 
 	/// Get [Date] value.
@@ -238,6 +230,26 @@ public final class DataSetBuilderRowValue {
 	/// @throws UnsupportedOperationException If current value cannot be converted to [UUID].
 	public UUID getUUID() {
 		return getValueAs(UUID.class);
+	}
+
+	/// Convert number to [BigDecimal], without any loss of precision for integral numbers.
+	///
+	/// @param nb The number.
+	/// @return The [BigDecimal] value.
+	private static BigDecimal toBigDecimal(Number nb) {
+		if (nb instanceof BigDecimal) {
+			return (BigDecimal) nb;
+		}
+
+		if (nb instanceof BigInteger) {
+			return new BigDecimal((BigInteger) nb);
+		}
+
+		if (nb instanceof Byte || nb instanceof Short || nb instanceof Integer || nb instanceof Long) {
+			return BigDecimal.valueOf(nb.longValue());
+		}
+
+		return BigDecimal.valueOf(nb.doubleValue());
 	}
 
 	/// Get value as an instance of given class.

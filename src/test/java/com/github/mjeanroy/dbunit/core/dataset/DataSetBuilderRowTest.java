@@ -124,7 +124,7 @@ class DataSetBuilderRowTest {
 		assertThat(row.getFloat(columnName)).isEqualTo(value);
 		assertThat(row.getDouble(columnName)).isEqualTo(value);
 		assertThat(row.getBigInteger(columnName)).isEqualTo(value);
-		assertThat(row.getBigDecimal(columnName)).isEqualTo(BigDecimal.valueOf((double) value));
+		assertThat(row.getBigDecimal(columnName)).isEqualTo(BigDecimal.valueOf(value));
 		assertThat(row.getString(columnName)).isEqualTo(String.valueOf(value));
 	}
 
@@ -145,7 +145,7 @@ class DataSetBuilderRowTest {
 		assertThat(row.getFloat(columnName)).isEqualTo(value);
 		assertThat(row.getDouble(columnName)).isEqualTo(value);
 		assertThat(row.getBigInteger(columnName)).isEqualTo(value);
-		assertThat(row.getBigDecimal(columnName)).isEqualTo(BigDecimal.valueOf((double) value));
+		assertThat(row.getBigDecimal(columnName)).isEqualTo(BigDecimal.valueOf(value));
 		assertThat(row.getString(columnName)).isEqualTo(String.valueOf(value));
 	}
 
@@ -167,7 +167,7 @@ class DataSetBuilderRowTest {
 		assertThat(row.getFloat(columnName)).isEqualTo(value);
 		assertThat(row.getDouble(columnName)).isEqualTo(value);
 		assertThat(row.getBigInteger(columnName)).isEqualTo(value);
-		assertThat(row.getBigDecimal(columnName)).isEqualTo(BigDecimal.valueOf((double) value));
+		assertThat(row.getBigDecimal(columnName)).isEqualTo(BigDecimal.valueOf(value));
 		assertThat(row.getString(columnName)).isEqualTo(String.valueOf(value));
 	}
 
@@ -233,7 +233,7 @@ class DataSetBuilderRowTest {
 		assertThat(row.getLong(columnName)).isEqualTo(value.longValue());
 		assertThat(row.getFloat(columnName)).isEqualTo(value.floatValue());
 		assertThat(row.getDouble(columnName)).isEqualTo(value.doubleValue());
-		assertThat(row.getBigDecimal(columnName)).isEqualTo(BigDecimal.valueOf(value.doubleValue()));
+		assertThat(row.getBigDecimal(columnName)).isEqualTo(new BigDecimal(value));
 		assertThat(row.getString(columnName)).isEqualTo(String.valueOf(value));
 	}
 
