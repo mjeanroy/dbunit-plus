@@ -64,6 +64,30 @@ class ClasspathResourceLoaderTest {
 	}
 
 	@Test
+	void it_should_load_resource_without_leading_slash() {
+		Resource resource = loader.load("classpath:dataset/json/01-users.json");
+		assertThat(resource).isNotNull();
+		assertThat(resource.exists()).isTrue();
+		assertThat(resource.getFilename()).isEqualTo("01-users.json");
+	}
+
+	@Test
+	void it_should_load_resource_with_several_leading_slashes() {
+		Resource resource = loader.load("classpath://dataset/json/01-users.json");
+		assertThat(resource).isNotNull();
+		assertThat(resource.exists()).isTrue();
+		assertThat(resource.getFilename()).isEqualTo("01-users.json");
+	}
+
+	@Test
+	void it_should_load_resource_without_prefix_and_without_leading_slash() {
+		Resource resource = loader.load("dataset/json/01-users.json");
+		assertThat(resource).isNotNull();
+		assertThat(resource.exists()).isTrue();
+		assertThat(resource.getFilename()).isEqualTo("01-users.json");
+	}
+
+	@Test
 	void it_should_not_load_unknown_resource() {
 		String path = "classpath:/fake/unknown.json";
 		assertThatThrownBy(() -> loader.load(path))

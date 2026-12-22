@@ -32,8 +32,9 @@ import static com.github.mjeanroy.dbunit.core.resources.Resources.toFile;
 
 /// Load [Resource] from the classpath.
 ///
-/// This is the default loader used when a path does not have any prefix. Note that paths are
-/// resolved using [Class#getResource(String)]: paths should be absolute (i.e. start with `/`).
+/// This is the default loader used when a path does not have any prefix. Paths are always resolved
+/// from the root of the classpath, so the leading `/` is optional: `classpath:/dataset/users.xml` and
+/// `classpath:dataset/users.xml` are the same resource.
 class ClasspathResourceLoader extends AbstractResourceLoaderStrategy {
 
 	/// Each resource must match this prefix, for example:
@@ -65,7 +66,7 @@ class ClasspathResourceLoader extends AbstractResourceLoaderStrategy {
 			path.substring(prefix.length()) :
 			path;
 
-		final URL url = getClass().getResource(resourcePath);
+		final URL url = findResource(resourcePath);
 		if (url == null) {
 			throw new ResourceNotFoundException(path);
 		}
@@ -73,5 +74,31 @@ class ClasspathResourceLoader extends AbstractResourceLoaderStrategy {
 		return Resources.isFileURL(url) ?
 			new FileResource(toFile(url)) :
 			new ClasspathResource(url);
+	}
+
+	/// Find the resource with given path from the classpath, using the thread context class loader first,
+	/// then the class loader of this library.
+	///
+	/// @param resourcePath Resource path, from the root of the classpath, with or without a leading `/`.
+	/// @return The resource URL, `null` if it does not exist.
+	private static URL findResource(String resourcePath) {
+		// Class loader paths are always absolute, and must not start with "/".
+		int start = 0;
+		while (start < resourcePath.length() && resourcePath.charAt(start) == '/') {
+			start++;
+		}
+
+		final String name = resourcePath.substring(start);
+
+		final ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
+		if (contextClassLoader != null) {
+			final URL url = contextClassLoader.getResource(name);
+			if (url != null) {
+				return url;
+			}
+		}
+
+		final ClassLoader classLoader = ClasspathResourceLoader.class.getClassLoader();
+		return classLoader != null ? classLoader.getResource(name) : ClassLoader.getSystemResource(name);
 	}
 }
